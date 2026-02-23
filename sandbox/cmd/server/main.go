@@ -1,7 +1,7 @@
 // Copyright 2026 Rob Macrae. All rights reserved.
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-// REVISION: main-v15-internal-token-fingerprint-logging
+// REVISION: main-v16-scrollback-internal
 
 package main
 
@@ -33,7 +33,7 @@ import (
 	"github.com/Hyper-Int/OrcaBot/sandbox/internal/ws"
 )
 
-const mainRevision = "main-v15-internal-token-fingerprint-logging"
+const mainRevision = "main-v16-scrollback-internal"
 
 const (
 	maxFileSizeBytes    = 50 * 1024 * 1024
@@ -307,6 +307,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /sessions/{sessionId}/ptys", s.requireMachine(s.auth.RequireAuthFunc(s.handleCreatePTY)))
 	mux.HandleFunc("DELETE /sessions/{sessionId}/ptys/{ptyId}", s.requireMachine(s.auth.RequireAuthFunc(s.handleDeletePTY)))
 	mux.HandleFunc("POST /sessions/{sessionId}/ptys/{ptyId}/write", s.requireMachine(s.auth.RequireAuthFunc(s.handleWritePty)))
+	mux.HandleFunc("GET /sessions/{sessionId}/ptys/{ptyId}/scrollback-internal", s.requireMachine(s.auth.RequireAuthFunc(s.handleScrollbackInternal)))
 	mux.HandleFunc("POST /sessions/{sessionId}/env", s.requireMachine(s.auth.RequireAuthFunc(s.handleSessionEnv)))
 	mux.HandleFunc("GET /sessions/{sessionId}/metrics", s.requireMachine(s.auth.RequireAuthFunc(s.handleSessionMetrics)))
 	mux.HandleFunc("GET /sessions/{sessionId}/control", s.requireMachine(s.auth.RequireAuthFunc(s.handleControlWebSocket)))
@@ -1272,6 +1273,28 @@ func (s *Server) handleScrollback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	hub := session.GetHub(ptyId)
+	if hub == nil {
+		http.Error(w, "E79736: PTY not found", http.StatusNotFound)
+		return
+	}
+
+	// Return last 16KB of scrollback (ANSI stripped)
+	text := hub.Scrollback(16 * 1024)
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.Write([]byte(text))
+}
+
+// handleScrollbackInternal returns recent PTY output, authenticated via X-Internal-Token
+// (for control plane service-to-service calls, e.g. recipe execution).
+func (s *Server) handleScrollbackInternal(w http.ResponseWriter, r *http.Request) {
+	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	if session == nil {
+		return
+	}
+
+	ptyId := r.PathValue("ptyId")
 	hub := session.GetHub(ptyId)
 	if hub == nil {
 		http.Error(w, "E79736: PTY not found", http.StatusNotFound)

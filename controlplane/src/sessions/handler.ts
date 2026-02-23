@@ -1775,7 +1775,7 @@ export async function stоpSessiоn(
 
     // Always just delete this session's PTY (not the sandbox session)
     if (session.pty_id) {
-      await sandbox.deletePty(session.sandbox_session_id as string, session.pty_id as string);
+      await sandbox.deletePty(session.sandbox_session_id as string, session.pty_id as string, session.sandbox_machine_id as string);
     }
   } catch {
     // Ignore errors - sandbox might already be gone

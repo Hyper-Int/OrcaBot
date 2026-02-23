@@ -1,6 +1,6 @@
 // Copyright 2026 Rob Macrae. All rights reserved.
 // SPDX-License-Identifier: LicenseRef-Proprietary
-// REVISION: chat-v14-url-history-json
+// REVISION: chat-v16-admin-gate-recipes
 
 /**
  * Orcabot Chat Handler
@@ -14,7 +14,7 @@
  * - DELETE /chat/history - Clear conversation history
  */
 
-console.log(`[chat] REVISION: chat-v14-url-history-json loaded at ${new Date().toISOString()}`);
+console.log(`[chat] REVISION: chat-v16-admin-gate-recipes loaded at ${new Date().toISOString()}`);
 
 import type { Env, ChatMessage, ChatToolCall, ChatToolResult, ChatStreamEvent, AnyUIGuidanceCommand } from '../types';
 import {
@@ -28,8 +28,11 @@ import {
 import { UI_TOOLS, callTool as callUiTool } from '../mcp-ui/handler';
 import * as dashboards from '../dashboards/handler';
 import * as secrets from '../secrets/handler';
+import * as recipes from '../recipes/handler';
+import { listTestScripts, getTestScript, testScriptToRecipeSteps } from '../recipes/test-loader';
 import * as integrationPolicies from '../integration-policies/handler';
 import { SandboxClient } from '../sandbox/client';
+import { isAdminEmail } from '../auth/admin';
 
 // System prompt for Orcabot
 const ORCABOT_SYSTEM_PROMPT = `You are Orcabot, the AI assistant for Orca — a sandboxed, multiplayer AI coding platform.
@@ -481,6 +484,50 @@ const GUIDANCE_TOOLS: GeminiTool[] = [
   },
 ];
 
+// Phase 6: Recipe / E2E test tools
+const RECIPE_TOOLS: GeminiTool[] = [
+  {
+    name: 'recipe_list_tests',
+    description: 'List available E2E test scripts that can be run on a dashboard',
+    inputSchema: {
+      type: 'object',
+      properties: {},
+    },
+  },
+  {
+    name: 'recipe_run_test',
+    description: 'Run an E2E test script on a dashboard. Creates a terminal, runs an agent, and verifies the output.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        test_name: {
+          type: 'string',
+          description: 'Name of the test script to run (from recipe_list_tests)',
+        },
+        dashboard_id: {
+          type: 'string',
+          description: 'Dashboard to run the test on (required — recipe tests need a dashboard for terminals).',
+        },
+      },
+      required: ['test_name', 'dashboard_id'],
+    },
+  },
+  {
+    name: 'recipe_get_result',
+    description: 'Get the result of a running or completed E2E test execution',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        execution_id: {
+          type: 'string',
+          description: 'The execution ID returned by recipe_run_test',
+        },
+      },
+      required: ['execution_id'],
+    },
+  },
+];
+
 // Convert MCP UI tools to Gemini format
 function convertMcpToGeminiTools(mcpTools: typeof UI_TOOLS): GeminiTool[] {
   return mcpTools.map(tool => ({
@@ -491,13 +538,14 @@ function convertMcpToGeminiTools(mcpTools: typeof UI_TOOLS): GeminiTool[] {
 }
 
 // Get all available tools for Orcabot
-function getOrcabotTools(): GeminiTool[] {
+function getOrcabotTools(isAdmin = false): GeminiTool[] {
   return [
     ...DASHBOARD_TOOLS,
     ...INTEGRATION_TOOLS,
     ...TERMINAL_TOOLS,
     ...SECRETS_TOOLS,
     ...GUIDANCE_TOOLS,
+    ...(isAdmin ? RECIPE_TOOLS : []),
     ...convertMcpToGeminiTools(UI_TOOLS),
   ];
 }
@@ -573,7 +621,8 @@ async function executeTool(
   userId: string,
   toolName: string,
   args: Record<string, unknown>,
-  requestOrigin?: string
+  requestOrigin?: string,
+  isAdmin = false
 ): Promise<{ result: Record<string, unknown>; isError: boolean }> {
   try {
     // ==========================================
@@ -1121,6 +1170,77 @@ async function executeTool(
     }
 
     // ==========================================
+    // Recipe Tools (admin-only)
+    // ==========================================
+
+    if (toolName.startsWith('recipe_') && !isAdmin) {
+      return { result: { error: 'Admin access required for recipe tools' }, isError: true };
+    }
+
+    if (toolName === 'recipe_list_tests') {
+      const tests = listTestScripts();
+      return { result: { tests } as unknown as Record<string, unknown>, isError: false };
+    }
+
+    if (toolName === 'recipe_run_test') {
+      const testName = args.test_name as string;
+      const dashboardId = args.dashboard_id as string | undefined;
+
+      if (!testName) {
+        return { result: { error: 'test_name is required' }, isError: true };
+      }
+
+      if (!dashboardId) {
+        return { result: { error: 'dashboard_id is required — recipe tests need a dashboard to run terminals in' }, isError: true };
+      }
+
+      const script = getTestScript(testName);
+      if (!script) {
+        const available = listTestScripts().map(t => t.name);
+        return { result: { error: `Test "${testName}" not found. Available: ${available.join(', ')}` }, isError: true };
+      }
+
+      const steps = testScriptToRecipeSteps(script);
+
+      // Create a recipe for this test
+      const recipeResponse = await recipes.createRecipе(env, userId, {
+        name: `E2E: ${script.name}`,
+        description: script.description,
+        dashboardId: dashboardId,
+        steps,
+      });
+
+      if (!recipeResponse.ok) {
+        const data = await recipeResponse.json();
+        return { result: data as Record<string, unknown>, isError: true };
+      }
+
+      const recipeData = await recipeResponse.json() as Record<string, unknown>;
+      const recipe = recipeData.recipe as Record<string, unknown>;
+
+      // Start execution with context
+      const execResponse = await recipes.startExecutiоn(env, recipe.id as string, userId, {
+        dashboardId: dashboardId,
+        userId,
+        timeoutMs: script.timeoutMs,
+      });
+
+      const execData = await execResponse.json() as Record<string, unknown>;
+      return { result: execData, isError: !execResponse.ok };
+    }
+
+    if (toolName === 'recipe_get_result') {
+      const executionId = args.execution_id as string;
+      if (!executionId) {
+        return { result: { error: 'execution_id is required' }, isError: true };
+      }
+
+      const response = await recipes.getExecutiоn(env, executionId, userId);
+      const data = await response.json();
+      return { result: data as Record<string, unknown>, isError: !response.ok };
+    }
+
+    // ==========================================
     // UI Control Tools (from MCP-UI)
     // ==========================================
 
@@ -1309,7 +1429,8 @@ function historyToGeminiMessages(history: ChatMessage[], dashboardId?: string): 
 export async function streamMessage(
   request: Request,
   env: Env,
-  userId: string
+  userId: string,
+  userEmail?: string
 ): Promise<Response> {
   const apiKey = env.GEMINI_ORCABOT_KEY;
   if (!apiKey) {
@@ -1341,8 +1462,9 @@ export async function streamMessage(
   const geminiMessages = historyToGeminiMessages(history, dashboardId);
   geminiMessages.push(buildTextMessage('user', message));
 
-  // Get available tools
-  const tools = getOrcabotTools();
+  // Get available tools (recipe tools are admin-only)
+  const isAdmin = !!userEmail && isAdminEmail(env, userEmail);
+  const tools = getOrcabotTools(isAdmin);
 
   // Derive the control plane origin from the incoming request for OAuth URLs
   const requestOrigin = new URL(request.url).origin;
@@ -1393,7 +1515,7 @@ export async function streamMessage(
               }
 
               // Execute the tool
-              const { result, isError } = await executeTool(env, userId, chunk.functionCall.name, toolArgs, requestOrigin);
+              const { result, isError } = await executeTool(env, userId, chunk.functionCall.name, toolArgs, requestOrigin, isAdmin);
 
               // Store the tool call with result for persistence (use toolArgs which includes auto-filled dashboard_id)
               const tc: ChatToolCall & { result?: Record<string, unknown>; isError?: boolean; thoughtSignature?: string } = {

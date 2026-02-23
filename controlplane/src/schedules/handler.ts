@@ -656,6 +656,20 @@ export async function handlePtyCompleted(
   `).bind(executionId).first();
 
   if (!execution) {
+    // Not a schedule execution — check if it's a recipe execution and forward to the DO.
+    // This allows both schedule and recipe executions to share the same sandbox callback path.
+    const recipeExecution = await env.DB.prepare(
+      `SELECT id FROM executions WHERE id = ?`
+    ).bind(executionId).first();
+    if (recipeExecution && env.RECIPE_EXECUTOR) {
+      const doId = env.RECIPE_EXECUTOR.idFromName(executionId);
+      const stub = env.RECIPE_EXECUTOR.get(doId);
+      return stub.fetch(new Request('https://do/wake', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      }));
+    }
     return Response.json({ error: 'E79741: Execution not found' }, { status: 404 });
   }
 

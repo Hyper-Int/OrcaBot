@@ -1,0 +1,63 @@
+{
+  "name": "gemini-hello-world",
+  "description": "Verify Gemini CLI can respond to a simple prompt in an Orcabot terminal",
+  "timeoutMs": 120000,
+  "steps": [
+    {
+      "type": "create_terminal",
+      "name": "Create Gemini terminal",
+      "config": {
+        "alias": "gem1",
+        "name": "Gemini CLI",
+        "bootCommand": "gemini"
+      }
+    },
+    {
+      "type": "wait",
+      "name": "Wait for Gemini to initialize",
+      "config": {
+        "durationMs": 5000
+      }
+    },
+    {
+      "type": "send_input",
+      "name": "Send test prompt",
+      "config": {
+        "alias": "gem1",
+        "text": "Say exactly: HELLO_E2E_TEST_OK"
+      }
+    },
+    {
+      "type": "wait_for_agent",
+      "name": "Wait for Gemini response",
+      "config": {
+        "alias": "gem1",
+        "timeoutMs": 60000
+      }
+    },
+    {
+      "type": "read_output",
+      "name": "Capture terminal output",
+      "config": {
+        "alias": "gem1",
+        "saveAs": "gemini_output"
+      }
+    },
+    {
+      "type": "assert",
+      "name": "Verify response contains expected text",
+      "config": {
+        "source": "gemini_output",
+        "pattern": "HELLO_E2E_TEST_OK",
+        "type": "contains"
+      }
+    },
+    {
+      "type": "cleanup",
+      "name": "Teardown terminal",
+      "config": {
+        "aliases": ["gem1"]
+      }
+    }
+  ]
+}

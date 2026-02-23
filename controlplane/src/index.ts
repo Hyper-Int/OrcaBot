@@ -54,6 +54,7 @@ import { sandboxHeaders, sandboxUrl } from './sandbox/fetch';
 export { DashboardDO } from './dashboards/DurableObject';
 export { RateLimitCounter } from './rate-limit/DurableObject';
 export { ASRStreamProxy } from './asr/ASRStreamProxy';
+export { RecipeExecutorDO } from './recipes/executor-do';
 
 // CORS headers (base - origin is added dynamically)
 const CORS_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
@@ -996,7 +997,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
   if (segments[0] === 'chat' && segments[1] === 'message' && segments.length === 2 && method === 'POST') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    return chat.streamMessage(request, env, auth.user!.id);
+    return chat.streamMessage(request, env, auth.user!.id, auth.user!.email);
   }
 
   // GET /chat/history - Get conversation history

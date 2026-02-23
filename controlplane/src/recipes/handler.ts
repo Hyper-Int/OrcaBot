@@ -1,6 +1,10 @@
 // Copyright 2026 Rob Macrae. All rights reserved.
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
+// REVISION: recipe-handler-v2-do-binding-guard
+const HANDLER_REVISION = 'recipe-handler-v2-do-binding-guard';
+console.log(`[recipe-handler] REVISION: ${HANDLER_REVISION} loaded at ${new Date().toISOString()}`);
+
 /**
  * Recipe & Workflow Handlers
  *
@@ -9,7 +13,9 @@
  */
 
 import type { Env, Recipe, RecipeStep, Execution, Artifact } from '../types';
+import type { EnvWithDriveCache } from '../storage/drive-cache';
 import { SandboxClient } from '../sandbox/client';
+import { ensureDashbоardSandbоx } from '../sessions/handler';
 import {
   checkDashbоardAccess,
   checkRecipеAccess,
@@ -231,7 +237,7 @@ export async function startExecutiоn(
     return Response.json({ error: 'E79502: Recipe not found or no access' }, { status: 404 });
   }
 
-  return createExecutiоn(env, recipeId, recipe, context);
+  return createExecutiоn(env, recipeId, recipe, userId, context);
 }
 
 // Internal version for system-triggered executions (cron/events)
@@ -241,15 +247,21 @@ export async function startExecutiоnInternal(
   recipeId: string,
   context?: Record<string, unknown>
 ): Promise<Response> {
+  // JOIN with dashboards to get owner_user_id — recipes table has no user_id column
   const recipe = await env.DB.prepare(`
-    SELECT * FROM recipes WHERE id = ?
+    SELECT r.*, d.owner_user_id FROM recipes r
+    LEFT JOIN dashboards d ON r.dashboard_id = d.id
+    WHERE r.id = ?
   `).bind(recipeId).first();
 
   if (!recipe) {
     return Response.json({ error: 'E79729: Recipe not found' }, { status: 404 });
   }
 
-  return createExecutiоn(env, recipeId, recipe, context);
+  // Derive userId from dashboard owner — system-triggered executions run as the dashboard owner
+  const userId = recipe.owner_user_id as string || '';
+
+  return createExecutiоn(env, recipeId, recipe, userId, context);
 }
 
 // Shared execution creation logic
@@ -257,6 +269,7 @@ async function createExecutiоn(
   env: Env,
   recipeId: string,
   recipe: Record<string, unknown>,
+  userId: string,
   context?: Record<string, unknown>
 ): Promise<Response> {
   const steps = safеJsonParse<RecipeStep[]>(recipe.steps as string, []);
@@ -265,12 +278,37 @@ async function createExecutiоn(
   const id = generateId();
   const now = new Date().toISOString();
 
+  // Determine if this execution can be driven by the RecipeExecutorDO.
+  // Pre-existing step types (run_agent, branch, notify, human_approval) are not yet
+  // implemented by the DO — don't route them there or they'll fail with "Unknown step type".
+  const EXECUTOR_STEP_TYPES = new Set([
+    'create_terminal', 'setup_secrets', 'send_input', 'wait_for_agent',
+    'read_output', 'assert', 'wait', 'cleanup',
+  ]);
+  const allStepsSupported = steps.length > 0 && steps.every(s => EXECUTOR_STEP_TYPES.has(s.type));
+  const needsExecutorDO = firstStepId && allStepsSupported;
+  const useExecutorDO = needsExecutorDO && env.RECIPE_EXECUTOR;
+
+  // Fail fast if steps require the executor DO but the binding is missing
+  if (needsExecutorDO && !env.RECIPE_EXECUTOR) {
+    console.error(`[recipes] RECIPE_EXECUTOR DO binding not configured — cannot execute recipe ${recipeId}`);
+    return Response.json(
+      { error: 'Recipe executor not available — RECIPE_EXECUTOR binding is not configured' },
+      { status: 503 }
+    );
+  }
+
+  // Insert as 'pending' when targeting the DO — only the DO should set 'running'
+  // once it has actually started. This prevents stuck 'running' rows when bootstrap fails.
+  const initialStatus = useExecutorDO ? 'pending' : 'running';
+
   await env.DB.prepare(`
     INSERT INTO executions (id, recipe_id, status, current_step_id, context, started_at)
-    VALUES (?, ?, 'running', ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?)
   `).bind(
     id,
     recipeId,
+    initialStatus,
     firstStepId,
     JSON.stringify(context || {}),
     now
@@ -279,7 +317,7 @@ async function createExecutiоn(
   const execution: Execution = {
     id,
     recipeId,
-    status: 'running',
+    status: initialStatus,
     currentStepId: firstStepId,
     context: context || {},
     startedAt: now,
@@ -287,11 +325,74 @@ async function createExecutiоn(
     error: null,
   };
 
-  // If there's a first step, execute it asynchronously
-  // In production, this would be handled by a durable orchestrator
-  if (firstStepId) {
-    // For now, we just mark it as running
-    // The actual execution would be triggered via a separate mechanism
+  // Kick off the RecipeExecutorDO
+  if (useExecutorDO) {
+    const dashboardId = (recipe.dashboard_id as string) || (context?.dashboardId as string);
+
+    if (!dashboardId || !userId) {
+      // Missing required context — fail immediately instead of leaving pending forever
+      const errMsg = `Cannot start recipe execution: missing ${!dashboardId ? 'dashboardId' : 'userId'}`;
+      console.error(`[recipes] ${errMsg}`);
+      await env.DB.prepare(
+        `UPDATE executions SET status = 'failed', completed_at = datetime('now'), error = ? WHERE id = ?`
+      ).bind(errMsg, id).run();
+      execution.status = 'failed';
+      execution.error = errMsg;
+    } else if (dashboardId && userId) {
+      try {
+        const envWithCache = env as unknown as EnvWithDriveCache;
+        const sandboxResult = await ensureDashbоardSandbоx(envWithCache, dashboardId, userId);
+
+        if (!(sandboxResult instanceof Response)) {
+          const doId = env.RECIPE_EXECUTOR!.idFromName(id);
+          const stub = env.RECIPE_EXECUTOR!.get(doId);
+
+          // Kick off the DO — await and check response
+          const doResponse = await stub.fetch(new Request('https://do/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              executionId: id,
+              recipeId,
+              dashboardId,
+              userId,
+              steps,
+              context: context || {},
+              sandboxSessionId: sandboxResult.sandboxSessionId,
+              sandboxMachineId: sandboxResult.sandboxMachineId,
+              timeoutMs: (context?.timeoutMs as number) || 300_000,
+            }),
+          }));
+          if (!doResponse.ok) {
+            const doBody = await doResponse.text().catch(() => '(no body)');
+            const errMsg = `Executor DO returned ${doResponse.status}: ${doBody}`;
+            console.error(`[recipes] ${errMsg}`);
+            await env.DB.prepare(
+              `UPDATE executions SET status = 'failed', completed_at = datetime('now'), error = ? WHERE id = ?`
+            ).bind(errMsg, id).run();
+            execution.status = 'failed';
+            execution.error = errMsg;
+          }
+        } else {
+          // ensureSandbox returned an error Response
+          const errMsg = 'Failed to ensure sandbox (returned error response)';
+          console.error(`[recipes] ${errMsg}`);
+          await env.DB.prepare(
+            `UPDATE executions SET status = 'failed', completed_at = datetime('now'), error = ? WHERE id = ?`
+          ).bind(errMsg, id).run();
+          execution.status = 'failed';
+          execution.error = errMsg;
+        }
+      } catch (err) {
+        const errMsg = `Failed to bootstrap recipe execution: ${err}`;
+        console.error(`[recipes] ${errMsg}`);
+        await env.DB.prepare(
+          `UPDATE executions SET status = 'failed', completed_at = datetime('now'), error = ? WHERE id = ?`
+        ).bind(errMsg, id).run();
+        execution.status = 'failed';
+        execution.error = errMsg;
+      }
+    }
   }
 
   return Response.json({ execution }, { status: 201 });
