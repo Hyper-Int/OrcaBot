@@ -71,6 +71,15 @@ class_name = "ASRStreamProxy"
 tag = "v3"
 new_sqlite_classes = ["ASRStreamProxy"]
 
+# Durable Objects for recipe/E2E test execution
+[[durable_objects.bindings]]
+name = "RECIPE_EXECUTOR"
+class_name = "RecipeExecutorDO"
+
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["RecipeExecutorDO"]
+
 # D1 Database for persistent state
 [[d1_databases]]
 binding = "DB"

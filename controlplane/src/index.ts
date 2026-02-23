@@ -53,6 +53,7 @@ import { sandboxHeaders, sandboxUrl } from './sandbox/fetch';
 export { DashboardDO } from './dashboards/DurableObject';
 export { RateLimitCounter } from './rate-limit/DurableObject';
 export { ASRStreamProxy } from './asr/ASRStreamProxy';
+export { RecipeExecutorDO } from './recipes/executor-do';
 
 // CORS headers (base - origin is added dynamically)
 const CORS_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';

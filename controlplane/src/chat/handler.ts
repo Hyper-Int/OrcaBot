@@ -1,6 +1,6 @@
 // Copyright 2026 Rob Macrae. All rights reserved.
 // SPDX-License-Identifier: LicenseRef-Proprietary
-// REVISION: chat-v14-url-history-json
+// REVISION: chat-v15-recipe-tools
 
 /**
  * Orcabot Chat Handler
@@ -14,7 +14,7 @@
  * - DELETE /chat/history - Clear conversation history
  */
 
-console.log(`[chat] REVISION: chat-v14-url-history-json loaded at ${new Date().toISOString()}`);
+console.log(`[chat] REVISION: chat-v15-recipe-tools loaded at ${new Date().toISOString()}`);
 
 import type { Env, ChatMessage, ChatToolCall, ChatToolResult, ChatStreamEvent, AnyUIGuidanceCommand } from '../types';
 import {
@@ -28,6 +28,8 @@ import {
 import { UI_TOOLS, callTool as callUiTool } from '../mcp-ui/handler';
 import * as dashboards from '../dashboards/handler';
 import * as secrets from '../secrets/handler';
+import * as recipes from '../recipes/handler';
+import { listTestScripts, getTestScript, testScriptToRecipeSteps } from '../recipes/test-loader';
 import * as integrationPolicies from '../integration-policies/handler';
 import { SandboxClient } from '../sandbox/client';
 
@@ -481,6 +483,50 @@ const GUIDANCE_TOOLS: GeminiTool[] = [
   },
 ];
 
+// Phase 6: Recipe / E2E test tools
+const RECIPE_TOOLS: GeminiTool[] = [
+  {
+    name: 'recipe_list_tests',
+    description: 'List available E2E test scripts that can be run on a dashboard',
+    inputSchema: {
+      type: 'object',
+      properties: {},
+    },
+  },
+  {
+    name: 'recipe_run_test',
+    description: 'Run an E2E test script on a dashboard. Creates a terminal, runs an agent, and verifies the output.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        test_name: {
+          type: 'string',
+          description: 'Name of the test script to run (from recipe_list_tests)',
+        },
+        dashboard_id: {
+          type: 'string',
+          description: 'Dashboard to run the test on. If not provided, uses the current dashboard.',
+        },
+      },
+      required: ['test_name'],
+    },
+  },
+  {
+    name: 'recipe_get_result',
+    description: 'Get the result of a running or completed E2E test execution',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        execution_id: {
+          type: 'string',
+          description: 'The execution ID returned by recipe_run_test',
+        },
+      },
+      required: ['execution_id'],
+    },
+  },
+];
+
 // Convert MCP UI tools to Gemini format
 function convertMcpToGeminiTools(mcpTools: typeof UI_TOOLS): GeminiTool[] {
   return mcpTools.map(tool => ({
@@ -498,6 +544,7 @@ function getOrcabotTools(): GeminiTool[] {
     ...TERMINAL_TOOLS,
     ...SECRETS_TOOLS,
     ...GUIDANCE_TOOLS,
+    ...RECIPE_TOOLS,
     ...convertMcpToGeminiTools(UI_TOOLS),
   ];
 }
@@ -1118,6 +1165,69 @@ async function executeTool(
         },
         isError: false,
       };
+    }
+
+    // ==========================================
+    // Recipe / E2E Test Tools
+    // ==========================================
+
+    if (toolName === 'recipe_list_tests') {
+      const tests = listTestScripts();
+      return { result: { tests } as unknown as Record<string, unknown>, isError: false };
+    }
+
+    if (toolName === 'recipe_run_test') {
+      const testName = args.test_name as string;
+      const dashboardId = args.dashboard_id as string | undefined;
+
+      if (!testName) {
+        return { result: { error: 'test_name is required' }, isError: true };
+      }
+
+      const script = getTestScript(testName);
+      if (!script) {
+        const available = listTestScripts().map(t => t.name);
+        return { result: { error: `Test "${testName}" not found. Available: ${available.join(', ')}` }, isError: true };
+      }
+
+      const steps = testScriptToRecipeSteps(script);
+
+      // Create a recipe for this test
+      const recipeResponse = await recipes.createRecipе(env, userId, {
+        name: `E2E: ${script.name}`,
+        description: script.description,
+        dashboardId: dashboardId,
+        steps,
+      });
+
+      if (!recipeResponse.ok) {
+        const data = await recipeResponse.json();
+        return { result: data as Record<string, unknown>, isError: true };
+      }
+
+      const recipeData = await recipeResponse.json() as Record<string, unknown>;
+      const recipe = recipeData.recipe as Record<string, unknown>;
+
+      // Start execution with context
+      const execResponse = await recipes.startExecutiоn(env, recipe.id as string, userId, {
+        dashboardId: dashboardId,
+        userId,
+        timeoutMs: script.timeoutMs,
+      });
+
+      const execData = await execResponse.json() as Record<string, unknown>;
+      return { result: execData, isError: !execResponse.ok };
+    }
+
+    if (toolName === 'recipe_get_result') {
+      const executionId = args.execution_id as string;
+      if (!executionId) {
+        return { result: { error: 'execution_id is required' }, isError: true };
+      }
+
+      const response = await recipes.getExecutiоn(env, executionId, userId);
+      const data = await response.json();
+      return { result: data as Record<string, unknown>, isError: !response.ok };
     }
 
     // ==========================================

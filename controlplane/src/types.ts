@@ -14,6 +14,8 @@ export interface Env {
   RATE_LIMIT_COUNTER: DurableObjectNamespace;
   /** ASR WebSocket stream proxy DO (Deepgram relay) */
   ASR_STREAM: DurableObjectNamespace;
+  /** Recipe executor DO for E2E test orchestration */
+  RECIPE_EXECUTOR?: DurableObjectNamespace;
   DRIVE_CACHE?: R2Bucket;
   SANDBOX_URL: string;
   /** Desktop-only: D1 shim HTTP endpoint (e.g. http://127.0.0.1:9001). */
@@ -272,7 +274,8 @@ export interface Recipe {
   updatedAt: string;
 }
 
-export type RecipeStepType = 'run_agent' | 'wait' | 'branch' | 'notify' | 'human_approval';
+export type RecipeStepType = 'run_agent' | 'wait' | 'branch' | 'notify' | 'human_approval'
+  | 'create_terminal' | 'setup_secrets' | 'send_input' | 'wait_for_agent' | 'read_output' | 'assert' | 'cleanup';
 
 export interface RecipeStep {
   id: string;

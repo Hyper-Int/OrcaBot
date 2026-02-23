@@ -9,7 +9,9 @@
  */
 
 import type { Env, Recipe, RecipeStep, Execution, Artifact } from '../types';
+import type { EnvWithDriveCache } from '../storage/drive-cache';
 import { SandboxClient } from '../sandbox/client';
+import { ensureDashbоardSandbоx } from '../sessions/handler';
 import {
   checkDashbоardAccess,
   checkRecipеAccess,
@@ -287,11 +289,43 @@ async function createExecutiоn(
     error: null,
   };
 
-  // If there's a first step, execute it asynchronously
-  // In production, this would be handled by a durable orchestrator
-  if (firstStepId) {
-    // For now, we just mark it as running
-    // The actual execution would be triggered via a separate mechanism
+  // Kick off the RecipeExecutorDO if available and recipe has steps
+  if (firstStepId && env.RECIPE_EXECUTOR) {
+    const dashboardId = (recipe.dashboard_id as string) || (context?.dashboardId as string);
+    const userId = (context?.userId as string) || '';
+
+    if (dashboardId && userId) {
+      try {
+        const envWithCache = env as unknown as EnvWithDriveCache;
+        const sandboxResult = await ensureDashbоardSandbоx(envWithCache, dashboardId, userId);
+
+        if (!(sandboxResult instanceof Response)) {
+          const doId = env.RECIPE_EXECUTOR.idFromName(id);
+          const stub = env.RECIPE_EXECUTOR.get(doId);
+
+          // Fire-and-forget: kick off the DO
+          stub.fetch(new Request('https://do/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              executionId: id,
+              recipeId,
+              dashboardId,
+              userId,
+              steps,
+              context: context || {},
+              sandboxSessionId: sandboxResult.sandboxSessionId,
+              sandboxMachineId: sandboxResult.sandboxMachineId,
+              timeoutMs: (context?.timeoutMs as number) || 300_000,
+            }),
+          })).catch(err => {
+            console.error(`[recipes] Failed to start executor DO: ${err}`);
+          });
+        }
+      } catch (err) {
+        console.error(`[recipes] Failed to ensure sandbox for recipe execution: ${err}`);
+      }
+    }
   }
 
   return Response.json({ execution }, { status: 201 });

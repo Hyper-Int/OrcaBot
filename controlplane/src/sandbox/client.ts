@@ -1,8 +1,8 @@
 // Copyright 2026 Rob Macrae. All rights reserved.
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-// REVISION: sandbox-client-v2-fetch-timeouts
-const sandboxClientRevision = "sandbox-client-v2-fetch-timeouts";
+// REVISION: sandbox-client-v3-read-scrollback
+const sandboxClientRevision = "sandbox-client-v3-read-scrollback";
 console.log(`[sandbox-client] REVISION: ${sandboxClientRevision} loaded at ${new Date().toISOString()}`);
 
 /**
@@ -256,6 +256,25 @@ export class SandboxClient {
     if (!res.ok && res.status !== 404) {
       throw new Error(`Failed to delete PTY: ${res.status}`);
     }
+  }
+
+  // Read recent terminal output from PTY scrollback ring buffer (ANSI-stripped plain text).
+  // Used by recipe executor to capture and assert on terminal output.
+  async readScrollback(sessionId: string, ptyId: string, machineId?: string): Promise<string> {
+    const headers = new Headers(this.authHeaders());
+    if (machineId) {
+      headers.set('X-Sandbox-Machine-ID', machineId);
+    }
+    const res = await this.timedFetch(
+      `${this.baseUrl}/sessions/${sessionId}/ptys/${ptyId}/scrollback-internal`,
+      { headers },
+    );
+    if (!res.ok) {
+      const errorBody = await res.text().catch(() => '(no body)');
+      console.error(`[readScrollback] FAILED status=${res.status} sessionId=${sessionId} ptyId=${ptyId} body=${errorBody}`);
+      throw new Error(`Failed to read scrollback: ${res.status} - ${errorBody}`);
+    }
+    return res.text();
   }
 
   // Write text to an existing PTY via HTTP (bypasses turn-taking for system automation)
