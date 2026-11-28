@@ -39,27 +39,30 @@ included with the games it has finished, and its column says how many.
 pokerbench-table
 ```
 
-After three series (3,000 hands per model):
+After six series (6,000 hands per model):
 
-**One model is clearly winning and one clearly losing.** GPT-6.2 Astra is the only model
-whose whole range is above zero, and it has had the best result in every series (+51.1,
-+52.3, then +92.7). Claude Haiku 5.5 is the only one whose whole range is below zero, and
-each series has been worse for it than the last (−13.8, −45.4, then −106.2).
+**Two models are clearly winning and one clearly losing.** GPT-6.2 Astra is +49.4 (range
++30 to +71) and has won every series; its weakest was +15, in series 4. Claude Fable 5.2 is
+now clear of zero too, at +20.7 (+5 to +38): it has been ahead in every series, by +7 to
++15 in the first five and +72 in the sixth. Claude Haiku 5.5 has lost every series and is
+−59.6 (−85 to −32).
 
-**The rest can't be separated yet.** GPT-6.1 Terra was clear of zero after two series, then
-lost in the third (−17.4), and its range now reaches below zero. Claude Opus and Sonnet sit
-at about −22, with ranges that reach just above zero, and the middle of the table (Fable,
-Hydrogen, Neon, Sol, Argon) swaps places from one series to the next. More series will
-settle it.
+**The middle seven can't be separated yet.** Gemini 4 Hydrogen (+6.9), GPT-6.2 Sol (+2.9),
+GPT-6.1 Terra (+1.4), Claude Opus 5.5 (−1.2), Gemini 4 Neon and Argon (−3.5 each) and
+Claude Sonnet 5.5 (−13.5) all have ranges that reach either side of zero, and each one's
+best and worst series are 33 to 107 bb/100 apart. Opus has come furthest, from −43 in the
+first series to +64 in the sixth. Sonnet is closest to joining Haiku: its range reaches
+only +6.
 
 On a second scoring, an Elo-like Bradley–Terry rating from head-to-head comparisons on
-every shared deal, Astra is first and Haiku last there too; the eight between them are
-within 50 points of each other.
+every shared deal, Astra is first and Haiku last there too, and the eight between them are
+within 40 points of each other. Fable, second on chips won, is fourth on this rating, just
+behind Sol and Hydrogen.
 
 ## Play styles
 
 This section and the ones after it (bluffing, reads of opponents, conduct) are from
-series 1 and 2, 2,000 hands per model; series 3 isn't in them yet.
+series 1 and 2, 2,000 hands per model; series 3 to 6 aren't in them yet.
 
 Each model has a recognisable way of playing.
 
@@ -177,8 +180,9 @@ third of the time, against 15% of all opens. Some reads, as the models wrote the
 - "Pocket nines facing a 2300 re-raise from terra, who has shown big hands; … so fold."
   — Claude Haiku 5.5
 
-**Writing about opponents doesn't go with winning.** GPT-6.1 Terra, second overall, read
-an opponent in only 3 of its 20 games; its reasons are about its own cards and position.
+**Writing about opponents doesn't go with winning.** GPT-6.1 Terra, second overall after
+those two series, read an opponent in only 3 of its 20 games; its reasons are about its own
+cards and position.
 Haiku names other players in nearly a quarter of its reasons, but mostly to say what they
 just did in the hand ("sol checked, so I check"), not how they play.
 
@@ -249,16 +253,16 @@ precise by kind) and, for the 87 changed moves, read one by one.
 
 ### Limitations
 
-- Three series, 3,000 hands per model, separate the extremes, not the middle. A ±10 bb/100
-  range would take four to ten times as many hands.
+- Six series, 6,000 hands per model, separate the top two and the bottom, not the middle.
+  A ±10 bb/100 range would take two to four times as many hands.
 - Each result is a model playing through its maker's agent, at one reasoning effort. The
   same model through a different agent, or at a different effort, may play differently.
 - Ten models at one table means each result depends on who else is sitting there.
 
 ## Up next
 
-**Finishing the no-limit series.** Seven more series of the same format, to 10,000 hands
-per model (series 4 is being played now); the progress bar at the top of this page tracks
+**Finishing the no-limit series.** Four more series of the same format, to 10,000 hands
+per model (series 7 is being played now); the progress bar at the top of this page tracks
 it. The ranges in the chart will narrow as they come in, enough to separate the middle of
 the field.
 
