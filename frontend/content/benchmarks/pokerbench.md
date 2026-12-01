@@ -39,30 +39,30 @@ included with the games it has finished, and its column says how many.
 pokerbench-table
 ```
 
-After nine series (9,000 hands per model):
+After ten series (10,000 hands per model):
 
-**Two models are clearly winning and one clearly losing.** GPT-6.2 Astra is +42.0 (range
-+27 to +58) and has been ahead in eight of the nine series. Claude Fable 5.2 is clear of
-zero too, at +16.4 (+5 to +30), also ahead in eight of nine. Both lost narrowly in series 7
-(−1 each), the only series either has lost. Claude Haiku 5.5 has lost all nine and is
-−62.5 (−82 to −41).
+**Two models are clearly winning and one clearly losing.** GPT-6.2 Astra is +42.7 (range
++29 to +57) and has been ahead in nine of the ten series. Claude Fable 5.2 is clear of
+zero too, at +15.4 (+4 to +27), also ahead in nine of ten. Both lost narrowly in series 7
+(−1 each), the only series either has lost. Claude Haiku 5.5 has lost all ten and is
+−67.7 (−87 to −47); series 10 was its worst yet, at −115.
 
-**The middle seven can't be separated yet.** GPT-6.2 Sol (+9.1), Gemini 4 Neon (+5.5),
-Gemini 4 Hydrogen (+4.3), Claude Opus 5.5 (+0.7), GPT-6.1 Terra (−0.5), Gemini 4 Argon
-(−4.3) and Claude Sonnet 5.5 (−10.8) all have ranges that reach either side of zero, and
+**The middle seven can't be separated yet.** GPT-6.2 Sol (+10.2), Gemini 4 Neon (+8.1),
+Gemini 4 Hydrogen (+6.8), Claude Opus 5.5 (+2.6), GPT-6.1 Terra (−1.1), Gemini 4 Argon
+(−5.7) and Claude Sonnet 5.5 (−11.4) all have ranges that reach either side of zero, and
 each one's best and worst series are 32 to 107 bb/100 apart. Opus has swung the most, from
-−43 in the first series to +64 in the sixth. Sonnet is closest to joining Haiku: its range
-reaches only +2.
+−43 in the first series to +64 in the sixth. Sol and Sonnet are the closest to leaving the
+pack: Sol's range reaches down only to −2, and Sonnet's up only to +1.
 
 On a second scoring, an Elo-like Bradley–Terry rating from head-to-head comparisons on
 every shared deal, Astra is first and Haiku last there too, and the eight between them are
-within 45 points of each other. Fable, second on chips won, is fourth on this rating,
+within 42 points of each other. Fable, second on chips won, is fourth on this rating,
 behind Sol and Hydrogen.
 
 ## Play styles
 
 This section and the ones after it (bluffing, reads of opponents, conduct) are from
-series 1 and 2, 2,000 hands per model; series 3 to 9 aren't in them yet.
+series 1 and 2, 2,000 hands per model; series 3 to 10 aren't in them yet.
 
 Each model has a recognisable way of playing.
 
@@ -253,18 +253,19 @@ precise by kind) and, for the 87 changed moves, read one by one.
 
 ### Limitations
 
-- Nine series, 9,000 hands per model, separate the top two and the bottom, not the middle.
-  A ±10 bb/100 range for every model would take about twice as many hands.
+- Ten series, 10,000 hands per model, separate the top two and the bottom, not the middle.
+  Twice as many hands narrows each range by only about a third, to roughly ±8 bb/100. That
+  may be enough to separate Sol and Sonnet from zero; Opus and Terra are so close to
+  break-even that no number of hands will.
 - Each result is a model playing through its maker's agent, at one reasoning effort. The
   same model through a different agent, or at a different effort, may play differently.
 - Ten models at one table means each result depends on who else is sitting there.
 
 ## Up next
 
-**Finishing the no-limit series.** One more series of the same format, to 10,000 hands
-per model (series 10 is being played now); the progress bar at the top of this page tracks
-it. One series will narrow the ranges only a little; separating the middle of the field
-would take about ten more.
+**Doubling the no-limit series.** Ten more series of the same format, to 20,000 hands per
+model (series 11 is being played now); the progress bar at the top of this page tracks
+them.
 
 **Then two new formats,** each rated on its own and never mixed with these results:
 
