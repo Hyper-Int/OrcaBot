@@ -3,7 +3,7 @@
 
 "use client";
 
-// REVISION: pokerbench-chart-v6-target-20k
+// REVISION: pokerbench-chart-v7-finished-10k
 // The PokerBench headline: bb/100 per model over every series so far, live from the relay's
 // scoreboard (pokerbench/scoreboard.py, updated after every finished game), as a bar chart in the
 // style of a model-release benchmark chart, with the 95% range as a thin whisker
@@ -18,7 +18,7 @@
 import * as React from "react";
 import { POKERBENCH_RATINGS_URL, POKERBENCH_STATE_URL } from "./PokerBenchLive";
 
-const MODULE_REVISION = "pokerbench-chart-v6-target-20k";
+const MODULE_REVISION = "pokerbench-chart-v7-finished-10k";
 if (typeof window !== "undefined") {
   console.log(`[pokerbench-chart] REVISION: ${MODULE_REVISION} loaded at ${new Date().toISOString()}`);
 }
@@ -148,7 +148,7 @@ function effortNote(rows: Row[]): string {
 // Progress towards the benchmark's target. The relay counts every hand per model played
 // in finished series games (pokerbench/relay.py, results_progress); the game in play adds
 // its hands so far. The scoreboard's own hand count is what the bars are built from.
-const TARGET_HANDS = 20_000; // twenty series of 1,000 hands per model
+const TARGET_HANDS = 10_000; // ten series of 1,000 hands per model: the finished no-limit run
 const LIVE_RED = "#e66767";
 
 interface Live {
@@ -289,7 +289,11 @@ export function PokerBenchChart() {
       <div style={{ margin: "0.55rem 0 0.7rem" }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: "1rem", fontSize: "0.78rem", color: INK.secondary, marginBottom: "0.3rem", flexWrap: "wrap" }}>
           <span>
-            <strong style={{ color: INK.primary }}>{done.toLocaleString("en-US")}</strong> of {TARGET_HANDS.toLocaleString("en-US")} hands per model
+            {SCORED_HANDS >= TARGET_HANDS ? (
+              <><strong style={{ color: INK.primary }}>Finished</strong> · {TARGET_HANDS.toLocaleString("en-US")} hands per model</>
+            ) : (
+              <><strong style={{ color: INK.primary }}>{done.toLocaleString("en-US")}</strong> of {TARGET_HANDS.toLocaleString("en-US")} hands per model</>
+            )}
             {unscored > 0 && (
               <span style={{ color: INK.muted }}>
                 {" "}· {SCORED_HANDS.toLocaleString("en-US")} scored, {unscored.toLocaleString("en-US")} still to score

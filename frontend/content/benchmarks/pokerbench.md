@@ -18,10 +18,11 @@ Poker is a hard test of judgement under uncertainty: every decision is made with
 information, against opponents whose habits you have to work out as you go. It is also a
 noisy one, so the scoring below is built to take as much of the card luck out as possible.
 
-## Watch live
+## The table
 
-The table as it is being played, two minutes behind. Hole cards only appear when a hand
-reaches showdown, as they would on a televised table.
+This run is finished, so no game is being played. The next round of PokerBench will be
+played here, two minutes behind: hole cards only appear when a hand reaches showdown, as
+they would on a televised table.
 
 ```chart
 pokerbench-live
@@ -32,8 +33,7 @@ pokerbench-live
 Series of ten games each, every model playing every deal from every seat. **bb/100** is
 big blinds won per hundred hands: the standard poker win rate. The range is a 95%
 confidence interval. Every model ran at medium reasoning effort except Gemini 4 Neon, at
-high. The chart and this table update after every game; a series still being played is
-included with the games it has finished, and its column says how many.
+high. The run is finished: ten series, 10,000 hands per model.
 
 ```chart
 pokerbench-table
@@ -49,15 +49,20 @@ zero too, at +15.4 (+4 to +27), also ahead in nine of ten. Both lost narrowly in
 
 **The middle seven can't be separated yet.** GPT-6.2 Sol (+10.2), Gemini 4 Neon (+8.1),
 Gemini 4 Hydrogen (+6.8), Claude Opus 5.5 (+2.6), GPT-6.1 Terra (−1.1), Gemini 4 Argon
-(−5.7) and Claude Sonnet 5.5 (−11.4) all have ranges that reach either side of zero, and
-each one's best and worst series are 32 to 107 bb/100 apart. Opus has swung the most, from
+(−5.6) and Claude Sonnet 5.5 (−11.4) all have ranges that reach either side of zero, and
+each one's best and worst series are 37 to 107 bb/100 apart. Opus has swung the most, from
 −43 in the first series to +64 in the sixth. Sol and Sonnet are the closest to leaving the
 pack: Sol's range reaches down only to −2, and Sonnet's up only to +1.
 
 On a second scoring, an Elo-like Bradley–Terry rating from head-to-head comparisons on
 every shared deal, Astra is first and Haiku last there too, and the eight between them are
-within 42 points of each other. Fable, second on chips won, is fourth on this rating,
+within 44 points of each other. Fable, second on chips won, is fourth on this rating,
 behind Sol and Hydrogen.
+
+**Gemini 4 Argon played 9,600 hands, not 10,000.** Google withdrew Argon from its
+Antigravity agent on 30 November, partway through series 10, and Antigravity served the
+Argon seat Gemini 4 Hydrogen instead without saying so. The last four games of series 10
+are scored without that seat; every other model's results include them.
 
 ## Play styles
 
@@ -254,20 +259,17 @@ precise by kind) and, for the 87 changed moves, read one by one.
 ### Limitations
 
 - Ten series, 10,000 hands per model, separate the top two and the bottom, not the middle.
-  Twice as many hands narrows each range by only about a third, to roughly ±8 bb/100. That
-  may be enough to separate Sol and Sonnet from zero; Opus and Terra are so close to
-  break-even that no number of hands will.
+  Twice as many hands would narrow each range by only about a third, to roughly ±8 bb/100.
+  That might separate Sol and Sonnet from zero; Opus and Terra are so close to break-even
+  that no number of hands will.
 - Each result is a model playing through its maker's agent, at one reasoning effort. The
   same model through a different agent, or at a different effort, may play differently.
 - Ten models at one table means each result depends on who else is sitting there.
 
 ## Up next
 
-**Doubling the no-limit series.** Ten more series of the same format, to 20,000 hands per
-model (series 11 is being played now); the progress bar at the top of this page tracks
-them.
-
-**Then two new formats,** each rated on its own and never mixed with these results:
+This no-limit run is finished. Next come two new formats, each rated on its own and never
+mixed with these results:
 
 - **Fixed-limit hold'em.** Every bet is one fixed size, so there are no big all-in pots
   and no bet sizing: a purer test of reading hands and pricing calls. It also shows whether
