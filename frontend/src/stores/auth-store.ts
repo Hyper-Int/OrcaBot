@@ -1,5 +1,6 @@
 // Copyright 2026 Rob Macrae. All rights reserved.
 // SPDX-License-Identifier: LicenseRef-Proprietary
+// REVISION: auth-store-v2-unicode-header-names
 
 "use client";
 
@@ -7,8 +8,12 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { User, SubscriptionInfo } from "@/types";
 import { generateId } from "@/lib/utils";
+import { encodeHeaderValue } from "@/lib/header-value";
 import { getCachedSurfaceToken, clearCloudCredential } from "@/lib/tauri-bridge";
 import { useDesktopAccountStore } from "@/stores/desktop-account-store";
+
+const MODULE_REVISION = "auth-store-v2-unicode-header-names";
+console.log(`[auth-store] REVISION: ${MODULE_REVISION} loaded at ${new Date().toISOString()}`);
 
 /** On desktop, the control plane only honors dev-auth for requests carrying the
  *  per-boot surface token, so include it when present (blocks VM-origin spoofing). */
@@ -184,8 +189,8 @@ export function useAuthHeaders(): Record<string, string> {
 
   return {
     "X-User-ID": user.id,
-    "X-User-Email": user.email,
-    "X-User-Name": user.name,
+    "X-User-Email": encodeHeaderValue(user.email),
+    "X-User-Name": encodeHeaderValue(user.name),
     ...surfaceHeader(),
   };
 }
@@ -202,8 +207,8 @@ export function getAuthHeaders(): Record<string, string> {
 
   return {
     "X-User-ID": state.user.id,
-    "X-User-Email": state.user.email,
-    "X-User-Name": state.user.name,
+    "X-User-Email": encodeHeaderValue(state.user.email),
+    "X-User-Name": encodeHeaderValue(state.user.name),
     ...surfaceHeader(),
   };
 }

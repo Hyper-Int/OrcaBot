@@ -1,7 +1,7 @@
 // Copyright 2026 Rob Macrae. All rights reserved.
 // SPDX-License-Identifier: LicenseRef-Proprietary
-// REVISION: controlplane-v31-session-liveness
-console.log(`[controlplane] REVISION: controlplane-v31-session-liveness loaded at ${new Date().toISOString()}`);
+// REVISION: controlplane-v32-unicode-header-names
+console.log(`[controlplane] REVISION: controlplane-v32-unicode-header-names loaded at ${new Date().toISOString()}`);
 
 /**
  * OrcaBot Control Plane - Cloudflare Worker Entry Point
@@ -13,6 +13,7 @@ console.log(`[controlplane] REVISION: controlplane-v31-session-liveness loaded a
 import type { Env, DashboardItem, RecipeStep, Session } from './types';
 import { authenticate, requireAuth, rejectPatAuth, requireInternalAuth, validateMcpAuth, devAuthSurfaceTrusted, type AuthContext } from './auth/middleware';
 import { authenticatеSandbox, authorizeSandboxForDashboard, requireSandboxDashboard, dashboardIdForSandboxSession, dashbоardIdForScheduleExecution, refreshSandbоxDashboardToken, sandboxInternalTokenEnv } from './auth/sandbox-auth';
+import { decodeHeaderValue } from './auth/header-value';
 import { checkRateLimitIp, checkRateLimitUser } from './ratelimit/middleware';
 import { initializeDatabase } from './db/schema';
 import { ensureDb, type EnvWithDb } from './db/remote';
@@ -1349,8 +1350,8 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     }
 
     const headerUserId = request.headers.get('X-User-ID');
-    const userEmail = request.headers.get('X-User-Email');
-    const userName = request.headers.get('X-User-Name') || 'Anonymous';
+    const userEmail = decodeHeaderValue(request.headers.get('X-User-Email'));
+    const userName = decodeHeaderValue(request.headers.get('X-User-Name')) || 'Anonymous';
     if (!headerUserId || !userEmail) {
       return Response.json({ error: 'E79408: Missing dev-auth identity' }, { status: 400 });
     }

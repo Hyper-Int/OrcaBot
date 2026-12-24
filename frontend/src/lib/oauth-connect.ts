@@ -1,9 +1,13 @@
 // Copyright 2026 Rob Macrae. All rights reserved.
 // SPDX-License-Identifier: LicenseRef-Proprietary
+// REVISION: oauth-connect-v2-raw-identity-params
 "use client";
 
 import { openExternalUrl, ensureSurfaceToken, onAppFocus } from "@/lib/tauri-bridge";
-import { getAuthHeaders } from "@/stores/auth-store";
+import { getAuthHeaders, useAuthStore } from "@/stores/auth-store";
+
+const MODULE_REVISION = "oauth-connect-v2-raw-identity-params";
+console.log(`[oauth-connect] REVISION: ${MODULE_REVISION} loaded at ${new Date().toISOString()}`);
 
 export interface BrowserOAuthConnect {
   /** The provider connect URL (omit mode=popup on desktop — the callback shows a
@@ -42,10 +46,12 @@ export function connectViaBrowser(opts: BrowserOAuthConnect): () => void {
     let target = url;
     try {
       const h = getAuthHeaders();
+      // Raw values, not the headers: those are encoded, and searchParams encodes too.
+      const user = useAuthStore.getState().user;
       const u = new URL(url);
-      if (h["X-User-ID"]) u.searchParams.set("user_id", h["X-User-ID"]);
-      if (h["X-User-Email"]) u.searchParams.set("user_email", h["X-User-Email"]);
-      if (h["X-User-Name"]) u.searchParams.set("user_name", h["X-User-Name"]);
+      if (user?.id) u.searchParams.set("user_id", user.id);
+      if (user?.email) u.searchParams.set("user_email", user.email);
+      if (user?.name) u.searchParams.set("user_name", user.name);
       if (h["X-Orcabot-Surface"]) u.searchParams.set("surface", h["X-Orcabot-Surface"]);
       target = u.toString();
     } catch {
