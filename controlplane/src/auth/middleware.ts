@@ -1,7 +1,7 @@
 // Copyright 2026 Rob Macrae. All rights reserved.
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-// REVISION: auth-middleware-v3-dedicated-token-secret
+// REVISION: auth-middleware-v4-unicode-header-names
 
 /**
  * Auth Middleware
@@ -14,6 +14,7 @@
 import type { Env, User } from '../types';
 import { validateCfAccessTоken, cfAccessUserIdFrоmSub } from './cf-access';
 import { getUserForSession } from './sessions';
+import { decodeHeaderValue } from './header-value';
 import { getUserForApiToken, PAT_PREFIX } from './api-token';
 
 /** How the request authenticated. Used to gate sensitive routes (e.g. token
@@ -150,8 +151,8 @@ async function authenticateDevMоde(
 ): Promise<AuthContext> {
   // Check for user ID in header (development mode)
   let userId = request.headers.get('X-User-ID');
-  let userEmail = request.headers.get('X-User-Email');
-  let userName = request.headers.get('X-User-Name');
+  let userEmail = decodeHeaderValue(request.headers.get('X-User-Email'));
+  let userName = decodeHeaderValue(request.headers.get('X-User-Name'));
 
   // For WebSocket connections, also check query parameters
   // (browsers can't set custom headers on WebSocket requests)

@@ -51,6 +51,23 @@ describe('Auth Middleware', () => {
       expect(result.user!.name).toBe('New User');
     });
 
+    it.each([
+      [encodeURIComponent('引越ベンリーダ'), '引越ベンリーダ'],
+      ['100% Bob', '100% Bob'], // raw value from a client that doesn't encode
+    ])('should decode the user name header %s', async (header, expected) => {
+      const request = new Request('http://localhost/test', {
+        headers: {
+          'X-User-ID': 'unicode-user',
+          'X-User-Email': 'unicode@example.com',
+          'X-User-Name': header,
+        },
+      });
+
+      const result = await authenticate(request, ctx.env);
+
+      expect(result.user!.name).toBe(expected);
+    });
+
     it('should return existing user from DB', async () => {
       await seedUser(ctx.db, {
         id: 'existing-user',
