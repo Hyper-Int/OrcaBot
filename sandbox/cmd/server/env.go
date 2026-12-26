@@ -22,7 +22,7 @@ import (
 
 func isCredentialEnvKey(key string) bool {
 	key = strings.ToUpper(key)
-	if strings.HasSuffix(key, "_URL") || strings.HasSuffix(key, "_BASE_URL") {
+	if strings.HasSuffix(key, "_URL") || strings.HasSuffix(key, "_BASE_URL") || strings.HasSuffix(key, "_BROKER") {
 		return false
 	}
 	return strings.Contains(key, "KEY") || strings.Contains(key, "TOKEN") || strings.Contains(key, "SECRET") || strings.Contains(key, "PASSWORD")

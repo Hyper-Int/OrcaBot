@@ -59,7 +59,7 @@ func TestUpdateDotEnvRejectsCredentialKeys(t *testing.T) {
 			t.Errorf("credential environment key %q was allowed", key)
 		}
 	}
-	for _, key := range []string{"OPENAI_BASE_URL", "CUSTOM_URL", "CLIPROXY_BROKER_URL"} {
+	for _, key := range []string{"OPENAI_BASE_URL", "CUSTOM_URL", "MY_KEY_BROKER"} {
 		if isCredentialEnvKey(key) {
 			t.Errorf("non-secret URL environment key %q was rejected", key)
 		}
