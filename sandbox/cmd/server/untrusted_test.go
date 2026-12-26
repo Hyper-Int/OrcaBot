@@ -59,7 +59,7 @@ func TestToolResultMaxBytesDefaultsToUncapped(t *testing.T) {
 		t.Fatalf("negative must be ignored, got %d", n)
 	}
 	t.Setenv("ORCABOT_TOOL_RESULT_MAX_BYTES", "2048")
-	if n := toolResultMaxBytes(); n != 2048 {
+	if n := toolResultMaxBytes(); n != 2048 { // limits-ok: test value for an env override, not a default
 		t.Fatalf("got %d", n)
 	}
 }

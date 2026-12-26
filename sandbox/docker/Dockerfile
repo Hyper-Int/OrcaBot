@@ -341,6 +341,7 @@ COPY --from=ghcr.io/astral-sh/uv@sha256:63f073253f2826c7776cfd6072c08003422c4ada
 # build-images.sh) makes the layer re-run every build instead of caching stale.
 ARG CHROMIUM_CACHEBUST=0
 # Floor, not a pin: 150.0.7871.46 crashes on launch (see above), .100 fixes it.
+# limits-ok: a Chromium version string, not a numeric limit
 ARG CHROMIUM_MIN_VERSION=150.0.7871.100
 RUN echo "chromium-refresh ${CHROMIUM_CACHEBUST}" \
     && apt-get update \
