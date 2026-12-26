@@ -341,14 +341,14 @@ COPY --from=ghcr.io/astral-sh/uv@sha256:63f073253f2826c7776cfd6072c08003422c4ada
 # build-images.sh) makes the layer re-run every build instead of caching stale.
 ARG CHROMIUM_CACHEBUST=0
 # Floor, not a pin: 150.0.7871.46 crashes on launch (see above), .100 fixes it.
-ARG CHROMIUM_MIN_VERSION=150.0.7871.100 # limits-ok: a Chromium version string, not a numeric limit
+ARG CHROMIUM_FLOOR_VERSION=150.0.7871.100
 RUN echo "chromium-refresh ${CHROMIUM_CACHEBUST}" \
     && apt-get update \
-    # pin-exempt: security-update layer; CHROMIUM_MIN_VERSION below fails the build on a regression
+    # pin-exempt: security-update layer; CHROMIUM_FLOOR_VERSION below fails the build on a regression
     && apt-get install -y --no-install-recommends --only-upgrade chromium \
     && rm -rf /var/lib/apt/lists/* \
     && (chromium.real --version 2>/dev/null || chromium --version) \
-    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' chromium)" ge "${CHROMIUM_MIN_VERSION}"
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' chromium)" ge "${CHROMIUM_FLOOR_VERSION}"
 
 # REVISION: chromium-policies-v1-no-component-downloads
 # Managed Chromium policies (root-owned, so agents can't change them). Chromium 155
