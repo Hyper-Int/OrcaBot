@@ -43,7 +43,7 @@ func buildTarGz(t *testing.T, entries map[string]string) []byte {
 
 func TestExtractTarGzToWorkspace(t *testing.T) {
 	root := t.TempDir()
-	ws := fs.NewWоrkspace(root)
+	ws := fs.NewWorkspace(root)
 
 	tgz := buildTarGz(t, map[string]string{
 		"./hello.txt":          "hi",
@@ -52,7 +52,7 @@ func TestExtractTarGzToWorkspace(t *testing.T) {
 		"../escape.txt":        "PWNED",     // traversal — must be skipped, not written
 	})
 
-	written, skipped, err := extractTarGzToWоrkspace(ws, bytes.NewReader(tgz))
+	written, skipped, err := extractTarGzToWorkspace(ws, bytes.NewReader(tgz))
 	if err != nil {
 		t.Fatalf("extract failed: %v", err)
 	}
@@ -78,8 +78,8 @@ func TestExtractTarGzToWorkspace(t *testing.T) {
 }
 
 func TestExtractTarGzRejectsGarbage(t *testing.T) {
-	ws := fs.NewWоrkspace(t.TempDir())
-	_, _, err := extractTarGzToWоrkspace(ws, bytes.NewReader([]byte("not a gzip stream")))
+	ws := fs.NewWorkspace(t.TempDir())
+	_, _, err := extractTarGzToWorkspace(ws, bytes.NewReader([]byte("not a gzip stream")))
 	if err == nil {
 		t.Fatal("expected error on non-gzip body, got nil")
 	}

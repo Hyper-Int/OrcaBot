@@ -70,7 +70,7 @@ func cleanPTYIDs(ids []string) []string {
 }
 
 func (s *Server) handleListBackgroundProcesses(w http.ResponseWriter, r *http.Request) {
-	if s.getSessiоnOrErrоr(w, r.PathValue("sessionId")) == nil {
+	if s.getSessionOrError(w, r.PathValue("sessionId")) == nil {
 		return
 	}
 	ids := cleanPTYIDs(strings.Split(r.URL.Query().Get("pty_ids"), ","))
@@ -88,7 +88,7 @@ type stopBackgroundRequest struct {
 }
 
 func (s *Server) handleStopBackgroundProcesses(w http.ResponseWriter, r *http.Request) {
-	if s.getSessiоnOrErrоr(w, r.PathValue("sessionId")) == nil {
+	if s.getSessionOrError(w, r.PathValue("sessionId")) == nil {
 		return
 	}
 	var req stopBackgroundRequest

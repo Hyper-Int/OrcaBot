@@ -86,7 +86,7 @@ func handleConn(fd int, sa unix.Sockaddr) {
 	before := hostTime.Sub(received.Round(0))
 	stepped := false
 	after := before
-	if nееdsStep(before) {
+	if needsStep(before) {
 		target := hostTime.Add(time.Since(received))
 		ttv := unix.NsecToTimeval(target.UnixNano())
 		if err := unix.Settimeofday(&ttv); err != nil {
@@ -100,7 +100,7 @@ func handleConn(fd int, sa unix.Sockaddr) {
 			before.Milliseconds(), behindOrAhead(before), after.Milliseconds(),
 			time.Now().UTC().Format(time.RFC3339Nano))
 	}
-	writeAll(fd, fоrmatReply(stepped, before, after))
+	writeAll(fd, formatReply(stepped, before, after))
 }
 
 func behindOrAhead(d time.Duration) string {

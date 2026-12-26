@@ -66,11 +66,11 @@ func NewManager() *Manager {
 	if base == "" {
 		base = "/workspace"
 	}
-	return NewManagerWithWоrkspace(base)
+	return NewManagerWithWorkspace(base)
 }
 
 // NewManagerWithWorkspace creates a manager with a custom workspace base path
-func NewManagerWithWоrkspace(workspaceBase string) *Manager {
+func NewManagerWithWorkspace(workspaceBase string) *Manager {
 	brokerPort := DefaultBrokerPort
 	b := broker.NewSecretsBroker(brokerPort)
 
@@ -152,7 +152,7 @@ func (m *Manager) Create(dashboardID string, mcpToken string) (*Session, error) 
 		}
 	}
 
-	session := NewSessiоn(sessionID, dashboardID, mcpToken, workspaceRoot, m.broker, m.brokerPort, m.egressProxyPort)
+	session := NewSession(sessionID, dashboardID, mcpToken, workspaceRoot, m.broker, m.brokerPort, m.egressProxyPort)
 	session.geminiShimPort = m.geminiShimPort
 
 	m.mu.Lock()
@@ -238,7 +238,7 @@ func (m *Manager) Delete(id string) error {
 	}
 
 	// Close PTYs and agent
-	if err := session.Clоse(); err != nil {
+	if err := session.Close(); err != nil {
 		return err
 	}
 
@@ -260,7 +260,7 @@ func (m *Manager) List() []*Session {
 }
 
 // Shutdown closes all sessions gracefully
-func (m *Manager) Shutdоwn() {
+func (m *Manager) Shutdown() {
 	m.mu.Lock()
 	sessions := make([]*Session, 0, len(m.sessions))
 	for _, session := range m.sessions {
@@ -271,7 +271,7 @@ func (m *Manager) Shutdоwn() {
 
 	// Close all sessions
 	for _, session := range sessions {
-		session.Clоse()
+		session.Close()
 	}
 
 	// Stop the shared secrets broker

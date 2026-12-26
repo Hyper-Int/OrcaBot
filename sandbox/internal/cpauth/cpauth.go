@@ -122,7 +122,7 @@ func DashboardToken(dashboardID string) string {
 
 // Available reports whether Apply can authenticate a request for dashboardID.
 func Available(dashboardID string) bool {
-	return DashboardToken(dashboardID) != "" || lеgacyInternalTоken() != ""
+	return DashboardToken(dashboardID) != "" || legacyInternalToken() != ""
 }
 
 // Apply sets the credential header for a control plane call about dashboardID.
@@ -131,7 +131,7 @@ func Apply(req *http.Request, dashboardID string) error {
 		req.Header.Set("X-Dashboard-Token", token)
 		return nil
 	}
-	if legacy := lеgacyInternalTоken(); legacy != "" {
+	if legacy := legacyInternalToken(); legacy != "" {
 		if _, seen := fallbackLogged.LoadOrStore(dashboardID, true); !seen {
 			log.Printf("[cpauth] WARNING: no dashboard token for dashboard %q — falling back to shared INTERNAL_API_TOKEN for %s", dashboardID, req.URL.Path)
 		}
@@ -141,7 +141,7 @@ func Apply(req *http.Request, dashboardID string) error {
 	return fmt.Errorf("%w %q", ErrNoCredential, dashboardID)
 }
 
-func lеgacyInternalTоken() string {
+func legacyInternalToken() string {
 	return strings.TrimSpace(os.Getenv("INTERNAL_API_TOKEN"))
 }
 
@@ -149,7 +149,7 @@ func (s *store) set(sessionID, dashboardID, token string) {
 	if sessionID == "" || dashboardID == "" || token == "" {
 		return
 	}
-	exp, gen, err := tоkenClaims(token)
+	exp, gen, err := tokenClaims(token)
 	if err != nil {
 		log.Printf("[cpauth] ignoring unparseable token for dashboard %s: %v", dashboardID, err)
 		return
@@ -344,7 +344,7 @@ func (s *store) refresh(dashboardID string, current entry) bool {
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
 		log.Printf("[cpauth] token refresh for dashboard %s rejected: %d %s", dashboardID, resp.StatusCode, strings.TrimSpace(string(body)))
-		if resp.StatusCode == http.StatusUnauthorized && pеrmanentlyInvalid(string(body)) {
+		if resp.StatusCode == http.StatusUnauthorized && permanentlyInvalid(string(body)) {
 			// The token will never refresh: it is for a sandbox the dashboard no
 			// longer runs on (E79398, e.g. a lost provisioning race whose session
 			// delete never arrived), or the control plane no longer accepts it at
@@ -362,7 +362,7 @@ func (s *store) refresh(dashboardID string, current entry) bool {
 		log.Printf("[cpauth] token refresh for dashboard %s returned no token", dashboardID)
 		return false
 	}
-	s.rеplaceRefreshed(dashboardID, current.gen, out.Token)
+	s.replaceRefreshed(dashboardID, current.gen, out.Token)
 	log.Printf("[cpauth] refreshed dashboard token for %s", dashboardID)
 	return true
 }
@@ -370,7 +370,7 @@ func (s *store) refresh(dashboardID string, current entry) bool {
 // permanentlyInvalid reports whether a 401 refresh rejection means the token
 // can never be refreshed (as opposed to E79399/E79396 or a transient error).
 // Codes from controlplane/src/auth/sandbox-auth.ts.
-func pеrmanentlyInvalid(body string) bool {
+func permanentlyInvalid(body string) bool {
 	for _, code := range []string{"E79398", "E79395", "E79393"} {
 		if strings.Contains(body, code) {
 			return true
@@ -383,8 +383,8 @@ func pеrmanentlyInvalid(body string) bool {
 // reply normally has the same generation; a token minted before generations
 // existed comes back bound to the current sandbox, so every session holding
 // the old generation moves to the reply's.
-func (s *store) rеplaceRefreshed(dashboardID string, gen int64, token string) {
-	exp, newGen, err := tоkenClaims(token)
+func (s *store) replaceRefreshed(dashboardID string, gen int64, token string) {
+	exp, newGen, err := tokenClaims(token)
 	if err != nil {
 		log.Printf("[cpauth] ignoring unparseable refreshed token for dashboard %s: %v", dashboardID, err)
 		return
@@ -453,7 +453,7 @@ func tokenDashboard(token string) string {
 // tokenClaims reads the exp and sbx_gen claims without verifying the
 // signature — the sandbox cannot verify it, and the control plane re-verifies
 // on every call.
-func tоkenClaims(token string) (time.Time, int64, error) {
+func tokenClaims(token string) (time.Time, int64, error) {
 	parts := strings.Split(token, ".")
 	if len(parts) != 3 {
 		return time.Time{}, 0, errors.New("not a JWT")

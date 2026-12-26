@@ -298,8 +298,8 @@ func (s *Server) handleMCPListToolsForPTY(w http.ResponseWriter, r *http.Request
 // and integration tools (based on attached integrations).
 // Pool mode: poolModeGuard + requireLocalMCPAuth handle auth before this runs.
 // REVISION: mcp-v31-direct-dispatch
-func (s *Server) handleMCPListTооls(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+func (s *Server) handleMCPListTools(w http.ResponseWriter, r *http.Request) {
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -482,8 +482,8 @@ func (s *Server) handleMCPCallToolForPTY(w http.ResponseWriter, r *http.Request,
 // handleMCPCallTool handles tool calls - routes to ForPTY variant after extracting session/ptyID.
 // Pool mode: poolModeGuard + requireLocalMCPAuth handle auth before this runs.
 // REVISION: mcp-v31-direct-dispatch
-func (s *Server) handleMCPCallTооl(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+func (s *Server) handleMCPCallTool(w http.ResponseWriter, r *http.Request) {
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -536,7 +536,7 @@ func (s *Server) handleMCPListItemsForPTY(w http.ResponseWriter, r *http.Request
 // Pool mode: poolModeGuard + requireLocalMCPAuth handle auth before this runs.
 // REVISION: mcp-v31-direct-dispatch
 func (s *Server) handleMCPListItems(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -546,7 +546,7 @@ func (s *Server) handleMCPListItems(w http.ResponseWriter, r *http.Request) {
 // handleIntegrationToolCall routes integration tool calls (gmail_*, github_*, etc.) to the gateway
 func (s *Server) handleIntegrationToolCall(w http.ResponseWriter, r *http.Request, toolName string, args map[string]interface{}) {
 	sessionID := r.PathValue("sessionId")
-	session := s.getSessiоnOrErrоr(w, sessionID)
+	session := s.getSessionOrError(w, sessionID)
 	if session == nil {
 		return
 	}
@@ -653,7 +653,7 @@ func (s *Server) handleIntegrationToolCallForPTY(w http.ResponseWriter, r *http.
 // is done here for the non-pool (TCP) path, then delegates to ForPTY variant.
 func (s *Server) handleAgentStateToolCall(w http.ResponseWriter, r *http.Request, toolName string, args map[string]interface{}) {
 	sessionID := r.PathValue("sessionId")
-	session := s.getSessiоnOrErrоr(w, sessionID)
+	session := s.getSessionOrError(w, sessionID)
 	if session == nil {
 		return
 	}

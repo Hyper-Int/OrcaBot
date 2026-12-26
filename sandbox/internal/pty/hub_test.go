@@ -292,16 +292,16 @@ func TestHubCreatorGetsControlAutomatically(t *testing.T) {
 	defer hub.Stop()
 
 	// Creator should already be controller
-	if !hub.IsCоntrоller("creator-user") {
+	if !hub.IsController("creator-user") {
 		t.Error("creator should automatically be controller")
 	}
 
-	if hub.Cоntrоller() != "creator-user" {
-		t.Errorf("expected controller to be 'creator-user', got %q", hub.Cоntrоller())
+	if hub.Controller() != "creator-user" {
+		t.Errorf("expected controller to be 'creator-user', got %q", hub.Controller())
 	}
 
 	// Another user should not be controller
-	if hub.IsCоntrоller("other-user") {
+	if hub.IsController("other-user") {
 		t.Error("other user should not be controller")
 	}
 }
@@ -319,12 +319,12 @@ func TestHubCreatorEmptyNoController(t *testing.T) {
 	defer hub.Stop()
 
 	// No one should be controller
-	if hub.Cоntrоller() != "" {
-		t.Errorf("expected no controller, got %q", hub.Cоntrоller())
+	if hub.Controller() != "" {
+		t.Errorf("expected no controller, got %q", hub.Controller())
 	}
 }
 
-func TestHubRequestCоntrolAutoGrantsWhenNoController(t *testing.T) {
+func TestHubRequestControlAutoGrantsWhenNoController(t *testing.T) {
 	p, err := New("/bin/sh", 80, 24)
 	if err != nil {
 		t.Fatalf("failed to create PTY: %v", err)
@@ -345,12 +345,12 @@ func TestHubRequestCоntrolAutoGrantsWhenNoController(t *testing.T) {
 	drainNonBinary(client)
 
 	// Verify no controller
-	if hub.Cоntrоller() != "" {
-		t.Fatalf("expected no controller initially, got %q", hub.Cоntrоller())
+	if hub.Controller() != "" {
+		t.Fatalf("expected no controller initially, got %q", hub.Controller())
 	}
 
 	// Request control - should auto-grant since no controller
-	hub.RequestCоntrol("user1")
+	hub.RequestControl("user1")
 
 	// Should receive control_taken (not control_requested)
 	timeout := time.After(500 * time.Millisecond)
@@ -363,7 +363,7 @@ func TestHubRequestCоntrolAutoGrantsWhenNoController(t *testing.T) {
 			if bytes.Contains(msg.Data, []byte(`"type":"control_taken"`)) &&
 				bytes.Contains(msg.Data, []byte(`"controller":"user1"`)) {
 				// Success - verify state
-				if !hub.IsCоntrоller("user1") {
+				if !hub.IsController("user1") {
 					t.Error("user1 should be controller after auto-grant")
 				}
 				return
@@ -377,7 +377,7 @@ func TestHubRequestCоntrolAutoGrantsWhenNoController(t *testing.T) {
 	}
 }
 
-func TestHubRequestCоntrolQueuesWhenControllerExists(t *testing.T) {
+func TestHubRequestControlQueuesWhenControllerExists(t *testing.T) {
 	p, err := New("/bin/sh", 80, 24)
 	if err != nil {
 		t.Fatalf("failed to create PTY: %v", err)
@@ -401,12 +401,12 @@ func TestHubRequestCоntrolQueuesWhenControllerExists(t *testing.T) {
 	drainNonBinary(client2)
 
 	// user1 should be controller
-	if !hub.IsCоntrоller("user1") {
+	if !hub.IsController("user1") {
 		t.Fatal("user1 should be controller")
 	}
 
 	// user2 requests control - should queue, not auto-grant
-	hub.RequestCоntrol("user2")
+	hub.RequestControl("user2")
 
 	// Should receive control_requested (not control_taken)
 	timeout := time.After(500 * time.Millisecond)
@@ -419,10 +419,10 @@ func TestHubRequestCоntrolQueuesWhenControllerExists(t *testing.T) {
 			if bytes.Contains(msg.Data, []byte(`"type":"control_requested"`)) &&
 				bytes.Contains(msg.Data, []byte(`"user2"`)) {
 				// Success - user1 should still be controller
-				if !hub.IsCоntrоller("user1") {
+				if !hub.IsController("user1") {
 					t.Error("user1 should still be controller")
 				}
-				if hub.IsCоntrоller("user2") {
+				if hub.IsController("user2") {
 					t.Error("user2 should NOT be controller yet")
 				}
 				return
@@ -437,7 +437,7 @@ func TestHubRequestCоntrolQueuesWhenControllerExists(t *testing.T) {
 	}
 }
 
-func TestHubRequestCоntrolAfterControllerDisconnects(t *testing.T) {
+func TestHubRequestControlAfterControllerDisconnects(t *testing.T) {
 	p, err := New("/bin/sh", 80, 24)
 	if err != nil {
 		t.Fatalf("failed to create PTY: %v", err)
@@ -457,7 +457,7 @@ func TestHubRequestCоntrolAfterControllerDisconnects(t *testing.T) {
 	time.Sleep(50 * time.Millisecond)
 
 	// user1 is controller
-	if !hub.IsCоntrоller("user1") {
+	if !hub.IsController("user1") {
 		t.Fatal("user1 should be controller")
 	}
 
@@ -468,8 +468,8 @@ func TestHubRequestCоntrolAfterControllerDisconnects(t *testing.T) {
 	time.Sleep(100 * time.Millisecond)
 
 	// Now no one should be controller
-	if hub.Cоntrоller() != "" {
-		t.Fatalf("expected no controller after grace period, got %q", hub.Cоntrоller())
+	if hub.Controller() != "" {
+		t.Fatalf("expected no controller after grace period, got %q", hub.Controller())
 	}
 
 	// user2 connects and requests control
@@ -478,7 +478,7 @@ func TestHubRequestCоntrolAfterControllerDisconnects(t *testing.T) {
 	time.Sleep(50 * time.Millisecond)
 	drainNonBinary(client2)
 
-	hub.RequestCоntrol("user2")
+	hub.RequestControl("user2")
 
 	// Should auto-grant since no controller
 	timeout := time.After(500 * time.Millisecond)
@@ -490,7 +490,7 @@ func TestHubRequestCоntrolAfterControllerDisconnects(t *testing.T) {
 			}
 			if bytes.Contains(msg.Data, []byte(`"type":"control_taken"`)) &&
 				bytes.Contains(msg.Data, []byte(`"controller":"user2"`)) {
-				if !hub.IsCоntrоller("user2") {
+				if !hub.IsController("user2") {
 					t.Error("user2 should be controller after auto-grant")
 				}
 				return

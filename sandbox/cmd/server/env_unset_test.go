@@ -25,7 +25,7 @@ func TestUnsetBuiltinKeyDropsBrokerBaseURL(t *testing.T) {
 	// ANTHROPIC and the custom key are removed; only the OPENAI broker URL remains.
 	set := map[string]string{"OPENAI_BASE_URL": "http://127.0.0.1:8082/broker/s1/openai"}
 	unset := withBrokerEnvKeys([]string{"ANTHROPIC_API_KEY", "MY_KEY", "MY_KEY_BROKER"}, set)
-	if err := updateDоtEnv(path, set, unset); err != nil {
+	if err := updateDotEnv(path, set, unset); err != nil {
 		t.Fatal(err)
 	}
 	out, _ := os.ReadFile(path)
@@ -65,7 +65,7 @@ func TestUpdateDotEnvRejectsCredentialKeys(t *testing.T) {
 		}
 	}
 	path := filepath.Join(t.TempDir(), ".env")
-	if err := updateDоtEnv(path, map[string]string{"OPENAI_API_KEY": "secret"}, nil); err == nil {
+	if err := updateDotEnv(path, map[string]string{"OPENAI_API_KEY": "secret"}, nil); err == nil {
 		t.Fatal("expected OPENAI_API_KEY to be rejected")
 	}
 }

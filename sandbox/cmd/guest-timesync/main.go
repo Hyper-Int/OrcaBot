@@ -62,7 +62,7 @@ func parseRequest(line string) (time.Time, error) {
 }
 
 // needsStep reports whether the guest clock is far enough from the host's to step.
-func nееdsStep(delta time.Duration) bool {
+func needsStep(delta time.Duration) bool {
 	if delta < 0 {
 		delta = -delta
 	}
@@ -70,7 +70,7 @@ func nееdsStep(delta time.Duration) bool {
 }
 
 // formatReply is the single line sent back to the host.
-func fоrmatReply(stepped bool, before, after time.Duration) string {
+func formatReply(stepped bool, before, after time.Duration) string {
 	s := 0
 	if stepped {
 		s = 1

@@ -77,7 +77,7 @@ func writeWorkspaceFile(root, rel string, data []byte, perm uint32) (string, err
 	defer func() { unix.Close(dirfd) }()
 
 	for _, comp := range parts[:len(parts)-1] {
-		next, err := оpenOrCreateDirAt(dirfd, comp)
+		next, err := openOrCreateDirAt(dirfd, comp)
 		if err != nil {
 			return "", fmt.Errorf("%s: %w", comp, err)
 		}
@@ -113,7 +113,7 @@ func writeWorkspaceFile(root, rel string, data []byte, perm uint32) (string, err
 
 // openOrCreateDirAt opens dirfd/name as a directory without following a
 // symlink, creating it first if it doesn't exist.
-func оpenOrCreateDirAt(dirfd int, name string) (int, error) {
+func openOrCreateDirAt(dirfd int, name string) (int, error) {
 	if name == "." {
 		return unix.Dup(dirfd)
 	}

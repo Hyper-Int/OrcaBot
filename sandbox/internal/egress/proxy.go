@@ -114,7 +114,7 @@ func NewEgressProxy(port int, allowlist *Allowlist) *EgressProxy {
 		auditCh:         make(chan AuditEvent, auditChannelSize),
 		// Guarded dial: the proxy runs as root, so it must never connect to a
 		// loopback service pool UIDs are blocked from (browser ports, MCPLocal).
-		transport: &http.Transport{DialContext: GuardеdDialContеxt(30 * time.Second)},
+		transport: &http.Transport{DialContext: GuardedDialContext(30 * time.Second)},
 		stopCh:    make(chan struct{}),
 	}
 }

@@ -25,7 +25,7 @@ func init() {
 // nobody watching (the hubs' idle timeout doesn't stop them). Control plane only
 // (signed request, RequireAuthFunc).
 func (s *Server) handleSessionAutoSleep(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}

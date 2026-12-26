@@ -63,7 +63,7 @@ func init() {
 }
 
 func (s *Server) handleSessionEnv(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -209,8 +209,8 @@ func (s *Server) handleSessionEnv(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Write to .env file
-	root := session.Wоrkspace().Root()
-	if err := updateDоtEnv(filepath.Join(root, ".env"), effectiveEnvVars, withBrokerEnvKeys(req.Unset, effectiveEnvVars)); err != nil {
+	root := session.Workspace().Root()
+	if err := updateDotEnv(filepath.Join(root, ".env"), effectiveEnvVars, withBrokerEnvKeys(req.Unset, effectiveEnvVars)); err != nil {
 		http.Error(w, "E79747: Failed to update .env", http.StatusInternalServerError)
 		return
 	}
@@ -268,7 +268,7 @@ func envLine(key, value string) string {
 	return "export " + key + "=" + envQuote(value)
 }
 
-func updateDоtEnv(path string, set map[string]string, unset []string) error {
+func updateDotEnv(path string, set map[string]string, unset []string) error {
 	for key := range set {
 		if isCredentialEnvKey(key) {
 			return fmt.Errorf("credential environment key %q is not allowed", key)

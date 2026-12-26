@@ -211,7 +211,7 @@ func (s *Server) handleBrowserMCPTools() []BrowserTool {
 // handleBrowserMCPCall handles MCP tool calls for browser automation
 func (s *Server) handleBrowserMCPCall(w http.ResponseWriter, r *http.Request, toolName string, args map[string]interface{}) {
 	sessionID := r.PathValue("sessionId")
-	session := s.getSessiоnOrErrоr(w, sessionID)
+	session := s.getSessionOrError(w, sessionID)
 	if session == nil {
 		return
 	}

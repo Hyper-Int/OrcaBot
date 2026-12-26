@@ -157,7 +157,7 @@ func newWithCmd(cmd *exec.Cmd, cols, rows uint16) (*PTY, error) {
 }
 
 func newWithCmdID(ptyID string, cmd *exec.Cmd, cols, rows uint16) (*PTY, error) {
-	if err := chеckSpawnAllowed(); err != nil {
+	if err := checkSpawnAllowed(); err != nil {
 		return nil, err
 	}
 	// Pre-generate ID if not provided (so it can be used in env vars before process starts)
@@ -184,7 +184,7 @@ func newWithCmdID(ptyID string, cmd *exec.Cmd, cols, rows uint16) (*PTY, error) 
 }
 
 func newWithCmdIDSlot(slot *SlotEntry, sessionID string, cmd *exec.Cmd, cols, rows uint16) (*PTY, error) {
-	if err := chеckSpawnAllowed(); err != nil {
+	if err := checkSpawnAllowed(); err != nil {
 		return nil, err
 	}
 	ptyID := slot.PTYID

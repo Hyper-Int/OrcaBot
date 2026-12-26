@@ -76,7 +76,7 @@ func TestControllersShareOneStackPerWorkspace(t *testing.T) {
 	if err := p.Start(); err != nil {
 		t.Skip("no sleep binary")
 	}
-	ws1, vnc, dbg, err := rеserveBrowserPorts()
+	ws1, vnc, dbg, err := reserveBrowserPorts()
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -47,7 +47,7 @@ type browserStatusResponse struct {
 }
 
 func (s *Server) handleBrowserStart(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -69,7 +69,7 @@ func (s *Server) handleBrowserStart(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleBrowserStop(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -79,7 +79,7 @@ func (s *Server) handleBrowserStop(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleBrowserStatus(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -101,7 +101,7 @@ type browserOpenRequest struct {
 
 func (s *Server) handleBrowserOpen(w http.ResponseWriter, r *http.Request) {
 	sessionID := r.PathValue("sessionId")
-	session := s.getSessiоnOrErrоr(w, sessionID)
+	session := s.getSessionOrError(w, sessionID)
 	if session == nil {
 		return
 	}
@@ -124,7 +124,7 @@ func (s *Server) handleBrowserOpen(w http.ResponseWriter, r *http.Request) {
 // REVISION: browser-v4-tcp-pty-auth
 func (s *Server) handleBrowserOpenLocal(w http.ResponseWriter, r *http.Request) {
 	sessionID := r.PathValue("sessionId")
-	session := s.getSessiоnOrErrоr(w, sessionID)
+	session := s.getSessionOrError(w, sessionID)
 	if session == nil {
 		return
 	}
@@ -268,7 +268,7 @@ func (s *Server) notifyControlPlaneBrowserOpen(dashboardID string, sandboxSessio
 }
 
 func (s *Server) handleBrowserProxy(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -323,7 +323,7 @@ type browserScreenshotRequest struct {
 }
 
 func (s *Server) handleBrowserScreenshot(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -348,7 +348,7 @@ type browserClickRequest struct {
 }
 
 func (s *Server) handleBrowserClick(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -379,7 +379,7 @@ type browserTypeRequest struct {
 }
 
 func (s *Server) handleBrowserType(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -409,7 +409,7 @@ type browserEvaluateRequest struct {
 }
 
 func (s *Server) handleBrowserEvaluate(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -436,7 +436,7 @@ func (s *Server) handleBrowserEvaluate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleBrowserContent(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -452,7 +452,7 @@ func (s *Server) handleBrowserContent(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleBrowserHTML(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -468,7 +468,7 @@ func (s *Server) handleBrowserHTML(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleBrowserURL(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -484,7 +484,7 @@ func (s *Server) handleBrowserURL(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleBrowserTitle(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -505,7 +505,7 @@ type browserWaitRequest struct {
 }
 
 func (s *Server) handleBrowserWait(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -540,7 +540,7 @@ type browserNavigateRequest struct {
 }
 
 func (s *Server) handleBrowserNavigate(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -577,7 +577,7 @@ type browserScrollRequest struct {
 }
 
 func (s *Server) handleBrowserScroll(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}

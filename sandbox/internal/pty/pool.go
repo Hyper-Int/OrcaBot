@@ -90,7 +90,7 @@ func SpawnRefusal() string {
 	return ""
 }
 
-func chеckSpawnAllowed() error {
+func checkSpawnAllowed() error {
 	if r := SpawnRefusal(); r != "" {
 		return fmt.Errorf("%w: %s", ErrSpawnRefused, r)
 	}
