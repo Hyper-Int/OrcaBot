@@ -75,6 +75,18 @@ cd frontend && npx wrangler dev         # frontend on :8788
 # sandbox: see CLAUDE.md "Running Locally" for the docker run command
 ```
 
+## Security model
+
+What the sandbox does and does not promise. Everything an agent reads from a page, a file, an email or a tool result is **untrusted**: it can contain instructions meant for the model.
+
+- **Credentials stay out of PTY environments.** PTY children get an allowlisted environment, and the env writer rejects credential-shaped keys. Most providers go through the local broker (`/broker/<session>/<provider>`), so the agent holds a URL, not the key.
+- **Exception: the Anthropic key for Claude Code.** It is served to the Claude Code process through `apiKeyHelper` (a unix socket checked with `SO_PEERCRED` in pool mode). A compromised agent can use that key while the session runs. OpenRouter and custom endpoints do not use it.
+- **Separate uid per PTY.** By default each PTY runs under its own uid from the pool (2000-2099). If `CAP_SETUID`/`CAP_SETGID` or the `sandbox` group is missing, the server refuses to spawn PTYs instead of running them as its own uid. `ORCABOT_PTY_SEPARATE_UID=off` opts out and logs a warning.
+- **Untrusted content is labelled.** Browser read tools, integration results and control-plane tool results are wrapped in `ORCABOT_UNTRUSTED` markers with their source, and terminal control characters are stripped. This is a provenance label, not a filter: it does not stop a model from obeying the text. `ORCABOT_TOOL_RESULT_MAX_BYTES` optionally caps one result (no default).
+- **Host deployment.** `sandbox/deploy/systemd/` has *untested templates*: `LoadCredential=` units and a `SO_PEERCRED` secret broker (`sandbox/cmd/secret-broker`). Nothing installs them.
+- **Supply chain.** The sandbox image pins its base images by digest, Node and the Claude installer by SHA256, and the agent CLIs by version.
+- **Source hygiene.** CI fails on non-ASCII Go identifiers (`internal/asciilint`), which blocks look-alike (homoglyph) names.
+
 ## Tests
 
 - Sandbox (Go): `cd sandbox && go test ./...`

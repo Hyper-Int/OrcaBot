@@ -56,7 +56,7 @@ To give an agent access to external tools (Gmail, GitHub, etc.):
 ## Secrets & API Keys
 
 - Open the **Secrets panel** (key icon in terminal header) to manage API keys.
-- Broker-protected keys are injected server-side  - agents never see raw values.
+- Broker-protected keys are injected server-side, so the agent holds a broker URL instead of the key (Claude Code receives the Anthropic key at runtime).
 - See the "Secrets & API Keys" help topic for details.
 
 ## Troubleshooting

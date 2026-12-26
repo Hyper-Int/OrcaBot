@@ -67,5 +67,5 @@ Dashboards persist like Google Docs. They save automatically. You can close the 
 The VM running your terminal is temporary. If it stops (timeout, crash), a new one boots automatically. Your workspace files are preserved.
 
 ### Secrets Are Protected
-API keys never appear in terminal output. The secrets broker injects them server-side, so even a compromised AI agent can't exfiltrate your keys.`,
+API keys are redacted from terminal output. For most providers the secrets broker injects the key server-side, so the agent only holds a local broker URL. The exception is the Anthropic key used by Claude Code: it is handed to the Claude Code process at runtime, so a compromised agent can use it for as long as the session runs.`,
 };

@@ -41,8 +41,8 @@ const SLIDES: {
     type: "video",
     src: "/videos/gemini_secret.mp4",
     poster: "/videos/gemini_secret-poster.jpg",
-    title: "Secrets broker keeps API keys invisible",
-    desc: "API keys are injected at the network layer, not as env vars. The agent only sees placeholders, and secret values in terminal output are redacted before reaching your browser.",
+    title: "Secrets broker keeps API keys out of the agent's environment",
+    desc: "API keys are injected at the network layer, not as env vars. The agent sees a local broker URL instead of the key (Claude Code receives the Anthropic key at runtime), and secret values in terminal output are redacted before reaching your browser.",
   },
   {
     type: "video",
