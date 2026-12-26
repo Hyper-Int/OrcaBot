@@ -318,6 +318,10 @@ func main() {
 		}
 	}
 
+	// Default PTY separation: a separate uid per PTY even when egress control is
+	// off, or refuse to spawn. REVISION: pty-isolation-v1-separate-uid-default
+	applyPTYIsolation(server)
+
 	// Free the shared memory of an x11vnc that dies uncleanly, or enough
 	// browser restarts exhaust kernel.shmmni and the browser never starts
 	// again. REVISION: main-v49-shm-rmid-forced
