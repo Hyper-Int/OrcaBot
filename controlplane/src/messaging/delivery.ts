@@ -678,10 +678,10 @@ function formatMessageForItem(msg: BufferedMessage): string {
  * - CSI sequences: ESC [ ... (final byte 0x40–0x7E)
  * - OSC sequences: ESC ] ... (terminated by ST or BEL)
  * - Two-byte ESC sequences: ESC followed by a single char (e.g., ESC D, ESC M)
- * - Raw control chars: \x00–\x08, \x0B–\x0C, \x0E–\x1F, \x7F (preserves \t and \n only)
+ * - Raw controls, C1 controls, bidi controls and zero-width formatting chars.
  * - Carriage returns (\r / 0x0D): can overwrite prior lines in PTY, spoof prompts
  */
-function stripAnsiAndControlChars(text: string): string {
+export function stripAnsiAndControlChars(text: string): string {
   return text
     // CSI sequences: ESC [ (params) (intermediate) final
     .replace(/\x1b\[[0-9;]*[A-Za-z@-~]/g, '')
@@ -691,9 +691,8 @@ function stripAnsiAndControlChars(text: string): string {
     .replace(/\x1b[^[\]]/g, '')
     // Remaining raw ESC characters
     .replace(/\x1b/g, '')
-    // Control chars except \t (0x09) and \n (0x0A). Includes \r (0x0D) which can
-    // overwrite prior lines in a PTY to spoof prompts or hide content.
-    .replace(/[\x00-\x08\x0B-\x1F\x7F]/g, '');
+    // Keep untrusted text on one line: CR/LF could submit or forge PTY headers.
+    .replace(/[\x00-\x1F\x7F-\x9F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, ' ');
 }
 
 /**
@@ -710,14 +709,12 @@ function stripAnsiAndControlChars(text: string): string {
  * ---
  * Reply with slack_reply_thread tool.
  */
-function formatMessageForPty(msg: BufferedMessage): string {
+export function formatMessageForPty(msg: BufferedMessage): string {
   const messageText = stripAnsiAndControlChars(msg.message_text || '(empty)');
 
-  // Messaging providers (WhatsApp, etc.) deliver plain text only — the edge defines
-  // the relationship, and the agent sees the message as direct user input.
-  // No wrapping newlines: writePty appends \r (Enter) to submit to the agent.
+  // Keep all provider text framed; untrusted content must not masquerade as instructions.
   if (MESSAGING_PROVIDERS.has(msg.provider)) {
-    return messageText;
+    return `Untrusted message from ${stripAnsiAndControlChars(msg.sender_name || msg.sender_id || 'unknown')}: ${messageText}`;
   }
 
   // Non-messaging providers (Slack, etc.) use the full structured format with metadata
@@ -747,7 +744,7 @@ function formatMessageForPty(msg: BufferedMessage): string {
     lines.push(`Reply to: ${stripAnsiAndControlChars(String(metadata.reply_to_message_id))}`);
   }
 
-  lines.push(`Message: ${messageText}`);
+  lines.push(`Untrusted message: ${messageText}`);
   lines.push('---');
 
   // Suggest appropriate reply tool based on provider and message context
