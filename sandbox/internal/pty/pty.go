@@ -49,7 +49,7 @@ type PTY struct {
 // New creates a new PTY running the given shell
 func New(shell string, cols, rows uint16) (*PTY, error) {
 	cmd := exec.Command(shell)
-	cmd.Env = append(os.Environ(),
+	cmd.Env = append(filterSensitiveEnv(os.Environ()),
 		"TERM=xterm-256color",
 	)
 	return newWithCmd(cmd, cols, rows)
@@ -61,22 +61,9 @@ func NewWithCommand(command string, cols, rows uint16, dir string) (*PTY, error)
 	return NewWithCommandEnv(command, cols, rows, dir, nil)
 }
 
-// sensitiveEnvVars are environment variables that should NOT be passed to PTYs
-// These are internal tokens that agents should not have access to
-var sensitiveEnvVars = map[string]bool{
-	"INTERNAL_API_TOKEN":      true,
-	"SANDBOX_INTERNAL_TOKEN":  true,
-	"ORCABOT_INTERNAL_TOKEN":  true, // Legacy, but filter just in case
-	"SECRETS_ENCRYPTION_KEY":  true,
-	"GOOGLE_CLIENT_SECRET":    true,
-	"GITHUB_CLIENT_SECRET":    true,
-	"BOX_CLIENT_SECRET":       true,
-	"ONEDRIVE_CLIENT_SECRET":  true,
-	"RESEND_API_KEY":          true,
-	// DEBIAN_FRONTEND=noninteractive is set in the Docker image for apt-get.
-	// Agents like Gemini CLI treat it as a CI/headless signal and suppress
-	// browser launch, breaking OAuth login flows.
-	"DEBIAN_FRONTEND":         true,
+// safeEnvKey defines the small environment surface available to PTY children.
+func safeEnvKey(key string) bool {
+	return key == "PATH" || key == "HOME" || key == "TERM" || key == "LANG" || key == "TMPDIR" || key == "USER" || key == "LOGNAME" || strings.HasPrefix(key, "LC_")
 }
 
 // filterSensitiveEnv filters out sensitive environment variables
@@ -87,7 +74,7 @@ func filterSensitiveEnv(environ []string) []string {
 		if idx := strings.Index(env, "="); idx != -1 {
 			key = env[:idx]
 		}
-		if !sensitiveEnvVars[key] {
+		if safeEnvKey(key) {
 			filtered = append(filtered, env)
 		}
 	}

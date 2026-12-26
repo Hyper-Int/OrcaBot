@@ -22,8 +22,8 @@ func TestUnsetBuiltinKeyDropsBrokerBaseURL(t *testing.T) {
 		`export MY_KEY_BROKER="http://127.0.0.1:8082/broker/s1/custom/MY_KEY"`,
 	}, "\n")), 0o644)
 
-	// ANTHROPIC and the custom key are removed; OPENAI is still applied.
-	set := map[string]string{"OPENAI_API_KEY": "dummy", "OPENAI_BASE_URL": "http://127.0.0.1:8082/broker/s1/openai"}
+	// ANTHROPIC and the custom key are removed; only the OPENAI broker URL remains.
+	set := map[string]string{"OPENAI_BASE_URL": "http://127.0.0.1:8082/broker/s1/openai"}
 	unset := withBrokerEnvKeys([]string{"ANTHROPIC_API_KEY", "MY_KEY", "MY_KEY_BROKER"}, set)
 	if err := updateDоtEnv(path, set, unset); err != nil {
 		t.Fatal(err)
@@ -38,6 +38,9 @@ func TestUnsetBuiltinKeyDropsBrokerBaseURL(t *testing.T) {
 	if !strings.Contains(got, "OPENAI_BASE_URL") {
 		t.Errorf("OPENAI_BASE_URL removed:\n%s", got)
 	}
+	if strings.Contains(got, "OPENAI_API_KEY") {
+		t.Errorf("OPENAI_API_KEY persisted in .env:\n%s", got)
+	}
 }
 
 func TestUnsetKeepsBaseURLSetInSameRequest(t *testing.T) {
@@ -47,5 +50,22 @@ func TestUnsetKeepsBaseURLSetInSameRequest(t *testing.T) {
 		if k == "ANTHROPIC_BASE_URL" {
 			t.Fatal("base URL set in the same request was unset")
 		}
+	}
+}
+
+func TestUpdateDotEnvRejectsCredentialKeys(t *testing.T) {
+	for _, key := range []string{"CLIPROXY_API_KEY", "OPENAI_API_KEY", "AUTH_TOKEN", "DB_PASSWORD", "SERVICE_SECRET"} {
+		if !isCredentialEnvKey(key) {
+			t.Errorf("credential environment key %q was allowed", key)
+		}
+	}
+	for _, key := range []string{"OPENAI_BASE_URL", "CUSTOM_URL", "CLIPROXY_BROKER_URL"} {
+		if isCredentialEnvKey(key) {
+			t.Errorf("non-secret URL environment key %q was rejected", key)
+		}
+	}
+	path := filepath.Join(t.TempDir(), ".env")
+	if err := updateDоtEnv(path, map[string]string{"OPENAI_API_KEY": "secret"}, nil); err == nil {
+		t.Fatal("expected OPENAI_API_KEY to be rejected")
 	}
 }

@@ -20,6 +20,14 @@ import (
 	"github.com/Hyper-Int/OrcaBot/sandbox/internal/sessions"
 )
 
+func isCredentialEnvKey(key string) bool {
+	key = strings.ToUpper(key)
+	if strings.HasSuffix(key, "_URL") || strings.HasSuffix(key, "_BASE_URL") {
+		return false
+	}
+	return strings.Contains(key, "KEY") || strings.Contains(key, "TOKEN") || strings.Contains(key, "SECRET") || strings.Contains(key, "PASSWORD")
+}
+
 // SecretConfig represents a secret with optional broker protection.
 type SecretConfig struct {
 	Value           string `json:"value"`
@@ -98,7 +106,17 @@ func (s *Server) handleSessionEnv(w http.ResponseWriter, r *http.Request) {
 
 	// Copy regular env vars
 	for key, value := range req.Set {
+		if isCredentialEnvKey(key) {
+			http.Error(w, "E79749: credential values must use the brokered secrets field", http.StatusBadRequest)
+			return
+		}
 		effectiveEnvVars[key] = value
+	}
+	for _, config := range req.Secrets {
+		if !config.BrokerProtected {
+			http.Error(w, "E79748: secrets must be broker-protected", http.StatusBadRequest)
+			return
+		}
 	}
 
 	// Process secrets with broker protection
@@ -124,27 +142,20 @@ func (s *Server) handleSessionEnv(w http.ResponseWriter, r *http.Request) {
 	}
 
 	for secretName, config := range req.Secrets {
-		if !config.BrokerProtected {
-			// Not broker-protected: set the actual value as env var
-			// Don't add to redaction - env vars are meant to be visible
-			effectiveEnvVars[secretName] = config.Value
-			continue
-		}
-
 		// Only brokered secrets should be redacted
 		secretValues[secretName] = config.Value
 
-		// Broker-protected: configure the broker and set dummy env vars
+		// Broker-protected: the broker holds the credential; PTY-facing env gets only a URL.
 		providerName, providerSpec := broker.GetProviderByEnvKey(secretName)
 
 		if providerSpec != nil {
 			// Built-in provider: use hardcoded config
 			// Broker URL includes session ID for config isolation
-			effectiveEnvVars[secretName] = broker.GetDummyValue(providerName)
-			// Use 127.0.0.1, not "localhost": the broker listens on 127.0.0.1 only
-			// (IPv4). Node/undici-based harnesses (OpenCode, Droid) resolve
-			// "localhost" to IPv6 ::1 first, get ECONNREFUSED, and retry-storm into
-			// an apparent hang. curl/Go/Python prefer IPv4 so they never hit it.
+			if providerSpec.BrokerEnvKey == "" {
+				http.Error(w, "E79750: provider broker URL is not configured", http.StatusBadRequest)
+				return
+			}
+			// Use 127.0.0.1 because the local broker listens on IPv4.
 			effectiveEnvVars[providerSpec.BrokerEnvKey] = fmt.Sprintf("http://127.0.0.1:%d/broker/%s/%s",
 				brokerPort, session.ID, providerName)
 
@@ -166,9 +177,7 @@ func (s *Server) handleSessionEnv(w http.ResponseWriter, r *http.Request) {
 			// Custom secret: use dynamic domain approval
 			// Broker URL includes session ID for config isolation
 			customID := "custom/" + secretName
-			effectiveEnvVars[secretName] = broker.GetCustomDummyValue(secretName)
-			// 127.0.0.1 (not "localhost") — see the built-in provider branch above:
-			// IPv6-first Node harnesses can't reach the IPv4-only broker via "localhost".
+			// Local broker URL is kept separate from credential key names.
 			effectiveEnvVars[secretName+"_BROKER"] = fmt.Sprintf("http://127.0.0.1:%d/broker/%s/%s",
 				brokerPort, session.ID, customID)
 
@@ -260,6 +269,11 @@ func envLine(key, value string) string {
 }
 
 func updateDоtEnv(path string, set map[string]string, unset []string) error {
+	for key := range set {
+		if isCredentialEnvKey(key) {
+			return fmt.Errorf("credential environment key %q is not allowed", key)
+		}
+	}
 	existingLines := []string{}
 	content, err := os.ReadFile(path)
 	if err == nil {
@@ -294,6 +308,9 @@ func updateDоtEnv(path string, set map[string]string, unset []string) error {
 		if _, remove := unsetSet[key]; remove {
 			continue
 		}
+		if isCredentialEnvKey(key) {
+			continue
+		}
 		if value, ok := set[key]; ok {
 			updated = append(updated, envLine(key, value))
 			seen[key] = struct{}{}
@@ -315,6 +332,11 @@ func updateDоtEnv(path string, set map[string]string, unset []string) error {
 }
 
 func applyEnvToPTYs(session *sessions.Session, set map[string]string, unset []string) error {
+	for key := range set {
+		if isCredentialEnvKey(key) {
+			return fmt.Errorf("credential environment key %q is not allowed", key)
+		}
+	}
 	if len(set) == 0 && len(unset) == 0 {
 		return nil
 	}

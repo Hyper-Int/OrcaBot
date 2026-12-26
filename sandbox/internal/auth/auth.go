@@ -69,8 +69,7 @@ func NewMiddleware() *Middleware {
 	if m.token == "" {
 		log.Printf("[auth] SANDBOX_INTERNAL_TOKEN not set — static token auth disabled")
 	} else {
-		log.Printf("[auth] SANDBOX_INTERNAL_TOKEN configured (len=%d, first4=%q, last4=%q)",
-			len(m.token), safePrefix(m.token, 4), safeSuffix(m.token, 4))
+		log.Printf("[auth] SANDBOX_INTERNAL_TOKEN configured")
 	}
 	if !m.IsEnabled() {
 		log.Printf("[auth] WARNING: no SANDBOX_AUTH_PUBLIC_KEY or SANDBOX_INTERNAL_TOKEN — all requests will be rejected (fail-closed)")
@@ -190,10 +189,7 @@ func (m *Middleware) isAuthenticated(r *http.Request) bool {
 		if cоnstantTimeEqual(token, m.token) {
 			return true
 		}
-		log.Printf("[auth] REJECT %s %s — X-Internal-Token mismatch (got len=%d first4=%q last4=%q, want len=%d first4=%q last4=%q)",
-			r.Method, r.URL.Path,
-			len(token), safePrefix(token, 4), safeSuffix(token, 4),
-			len(m.token), safePrefix(m.token, 4), safeSuffix(m.token, 4))
+		log.Printf("[auth] REJECT %s %s — X-Internal-Token mismatch", r.Method, r.URL.Path)
 		return false
 	}
 
@@ -226,18 +222,4 @@ func (m *Middleware) IsEnabled() bool {
 
 func cоnstantTimeEqual(a, b string) bool {
 	return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1
-}
-
-func safePrefix(s string, n int) string {
-	if len(s) <= n {
-		return s
-	}
-	return s[:n]
-}
-
-func safeSuffix(s string, n int) string {
-	if len(s) <= n {
-		return s
-	}
-	return s[len(s)-n:]
 }
