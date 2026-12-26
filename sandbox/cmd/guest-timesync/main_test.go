@@ -37,14 +37,14 @@ func TestNeedsStep(t *testing.T) {
 		1500 * time.Millisecond: false,
 	}
 	for d, want := range cases {
-		if got := nееdsStep(d); got != want {
+		if got := needsStep(d); got != want {
 			t.Errorf("needsStep(%v)=%v want %v", d, got, want)
 		}
 	}
 }
 
 func TestFormatReply(t *testing.T) {
-	r := fоrmatReply(true, 401*time.Second, 3*time.Millisecond)
+	r := formatReply(true, 401*time.Second, 3*time.Millisecond)
 	if !strings.HasPrefix(r, "OK stepped=1 before_ms=401000 after_ms=3 rev=") || !strings.HasSuffix(r, "\n") {
 		t.Fatalf("reply %q", r)
 	}

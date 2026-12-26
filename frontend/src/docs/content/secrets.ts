@@ -12,7 +12,7 @@ export const secretsDoc: DocEntry = {
   quickHelp: [
     "Open the Secrets panel in any terminal block (key icon in the header).",
     "Click 'Add Secret' and enter the key name (e.g., ANTHROPIC_API_KEY) and value.",
-    "The key is encrypted and stored securely  - AI agents never see the raw value.",
+    "The key is encrypted and stored securely. For most providers the agent holds a broker URL instead of the key; Claude Code receives the Anthropic key at runtime.",
     "Broker-protected keys are injected server-side when the agent makes API calls.",
     "Custom secrets may need domain approval  - you'll see a toast when the agent tries to use one.",
   ],

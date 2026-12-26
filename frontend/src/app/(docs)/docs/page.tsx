@@ -338,7 +338,7 @@ export default function DocsOverviewPage() {
             lineHeight: 1.5,
           }}
         >
-          API keys are broker-protected - agents never see raw values. OAuth
+          API keys are broker-protected: most providers are injected server-side, and Claude Code receives the Anthropic key at runtime. OAuth
           tokens stay in the control plane. Network egress is proxy-controlled
           with user approval. All integration API calls are made server-side
           through a policy gateway.

@@ -52,7 +52,7 @@ func TestStopKillsProcessesIgnoringTerm(t *testing.T) {
 	polite := startGroupLeader(t, `trap 'exit 0' TERM; while :; do sleep 0.05; done`)
 
 	start := time.Now()
-	stоpProcessGroups(stubborn, polite, nil)
+	stopProcessGroups(stubborn, polite, nil)
 	d := time.Since(start)
 	if d < processStopGrace {
 		t.Fatalf("stop returned after %v, before the grace period, though one process ignores TERM", d)

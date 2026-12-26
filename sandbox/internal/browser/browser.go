@@ -37,7 +37,7 @@ import (
 // process stays a zombie holding its PID. Grandchildren are reaped by tini
 // (see the Dockerfile ENTRYPOINT), which cannot be done from here.
 func killProcessTree(cmd *exec.Cmd) {
-	stоpProcessGroups(cmd)
+	stopProcessGroups(cmd)
 }
 
 // processStopGrace is how long stоpProcessGroups waits after SIGTERM before SIGKILL.
@@ -56,7 +56,7 @@ const processStopGrace = 2 * time.Second
 //
 // Leaders are not reaped until after the SIGKILL, so the pid each group is
 // signalled by cannot have been reused.
-func stоpProcessGroups(cmds ...*exec.Cmd) {
+func stopProcessGroups(cmds ...*exec.Cmd) {
 	var live []*exec.Cmd
 	for _, cmd := range cmds {
 		if cmd == nil || cmd.Process == nil {
@@ -229,7 +229,7 @@ func (c *Controller) Start() (Status, error) {
 
 	// Reserved process-wide until teardown (or failure below), so no other
 	// controller's Chromium can be started on them meanwhile.
-	wsPort, vncPort, debugPort, err := rеserveBrowserPorts()
+	wsPort, vncPort, debugPort, err := reserveBrowserPorts()
 	if err != nil {
 		return Status{}, err
 	}
@@ -272,7 +272,7 @@ func (c *Controller) Start() (Status, error) {
 
 	// Xvfb picks a free display itself (-displayfd), so an agent squatting
 	// /tmp/.X11-unix/X<n> can't make it fail or hand our clients its server.
-	cookie, err := nеwXCookie()
+	cookie, err := newXCookie()
 	if err != nil {
 		return Status{}, err
 	}
@@ -389,7 +389,7 @@ func (c *Controller) Start() (Status, error) {
 
 	processes := []*exec.Cmd{xvfbCmd, vncCmd, websockifyCmd, chromiumCmd}
 	killAll := func() {
-		stоpProcessGroups(processes...)
+		stopProcessGroups(processes...)
 		_ = os.Remove(xauth)
 		_ = os.Remove(chromeXauth)
 	}
@@ -555,7 +555,7 @@ func (c *Controller) Stop() {
 func (c *Controller) teardownLocked() {
 	// Stop every group together so the grace period is paid once, not per
 	// process. REVISION: browser-v22-graceful-stop
-	stоpProcessGroups(c.processes...)
+	stopProcessGroups(c.processes...)
 	c.processes = nil
 	c.running = false
 	c.ready = false
@@ -939,7 +939,7 @@ var testHookXvfbStarted func(*exec.Cmd)
 // force from the first connection; the server ignores an entry's display
 // number, so the file is rewritten with the real one once Xvfb reports it.
 func startXvfb(id browserIdentity, timeout time.Duration) (*exec.Cmd, int, string, error) {
-	cookie, err := nеwXCookie()
+	cookie, err := newXCookie()
 	if err != nil {
 		return nil, 0, "", err
 	}

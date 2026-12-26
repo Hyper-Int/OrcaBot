@@ -26,7 +26,7 @@ type controlResponse struct {
 }
 
 func (s *Server) handleControlWebSocket(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -76,8 +76,8 @@ func (s *Server) handleControlWebSocket(w http.ResponseWriter, r *http.Request) 
 			continue
 		}
 
-		root := session.Wоrkspace().Root()
-		if err := updateDоtEnv(filepath.Join(root, ".env"), msg.Set, msg.Unset); err != nil {
+		root := session.Workspace().Root()
+		if err := updateDotEnv(filepath.Join(root, ".env"), msg.Set, msg.Unset); err != nil {
 			conn.WriteJSON(controlResponse{Type: "error", Error: "E79747: Failed to update .env"})
 			continue
 		}

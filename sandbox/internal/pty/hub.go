@@ -233,7 +233,7 @@ func (h *Hub) Run() {
 	defer h.cleanup()
 
 	// Start reading from PTY
-	go h.readLооp()
+	go h.readLoop()
 
 	// Periodic cwd polling
 	cwdTicker := time.NewTicker(2 * time.Second)
@@ -328,7 +328,7 @@ func (h *Hub) SuppressOutputUntil(marker string) {
 
 // readLoop reads from PTY and broadcasts to all clients.
 // Signals readLoopDone when it exits to enable proper cleanup.
-func (h *Hub) readLооp() {
+func (h *Hub) readLoop() {
 	defer close(h.readLoopDone)
 
 	buf := make([]byte, 32*1024) // 32KB buffer
@@ -660,7 +660,7 @@ func (h *Hub) Signal(sig Signal) error {
 }
 
 // TakeControl attempts to take control (only works if no one has control)
-func (h *Hub) TakeCоntrol(userID string) bool {
+func (h *Hub) TakeControl(userID string) bool {
 	if h.turn.TakeControl(userID) {
 		h.broadcastControlEvent(ControlEvent{
 			Type:       "control_taken",
@@ -673,7 +673,7 @@ func (h *Hub) TakeCоntrol(userID string) bool {
 
 // RequestControl requests control from the current controller.
 // If no one currently has control, the requester is granted control immediately.
-func (h *Hub) RequestCоntrol(userID string) {
+func (h *Hub) RequestControl(userID string) {
 	// If no controller, auto-grant instead of queueing
 	if !h.turn.HasController() {
 		if h.turn.TakeControl(userID) {
@@ -694,7 +694,7 @@ func (h *Hub) RequestCоntrol(userID string) {
 }
 
 // GrantControl transfers control from current controller to another user
-func (h *Hub) GrantCоntrol(fromUserID, toUserID string) bool {
+func (h *Hub) GrantControl(fromUserID, toUserID string) bool {
 	if h.turn.GrantControl(fromUserID, toUserID) {
 		h.broadcastControlEvent(ControlEvent{
 			Type:       "control_granted",
@@ -708,7 +708,7 @@ func (h *Hub) GrantCоntrol(fromUserID, toUserID string) bool {
 }
 
 // RevokeControl releases control (only the controller can revoke)
-func (h *Hub) RevоkeCоntrol(userID string) bool {
+func (h *Hub) RevokeControl(userID string) bool {
 	if h.turn.RevokeControl(userID) {
 		h.broadcastControlEvent(ControlEvent{
 			Type: "control_revoked",
@@ -720,12 +720,12 @@ func (h *Hub) RevоkeCоntrol(userID string) bool {
 }
 
 // Controller returns the current controller's user ID
-func (h *Hub) Cоntrоller() string {
+func (h *Hub) Controller() string {
 	return h.turn.Controller()
 }
 
 // IsController checks if the given user is the current controller
-func (h *Hub) IsCоntrоller(userID string) bool {
+func (h *Hub) IsController(userID string) bool {
 	return h.turn.IsController(userID)
 }
 
@@ -839,7 +839,7 @@ func (h *Hub) sendControlState(client chan HubMessage) {
 
 	event := ControlEvent{
 		Type:       "control_state",
-		Controller: h.Cоntrоller(),
+		Controller: h.Controller(),
 		Requests:   h.turn.PendingRequests(),
 		AgentState: agentState,
 		Cwd:        cwd,

@@ -106,13 +106,13 @@ func (c *Client) ReadPump() {
 				log.Printf("invalid control message: %v", err)
 				continue
 			}
-			c.handleCоntrоl(msg)
+			c.handleControl(msg)
 		}
 	}
 }
 
 // handleControl processes control messages
-func (c *Client) handleCоntrоl(msg ControlMessage) {
+func (c *Client) handleControl(msg ControlMessage) {
 	switch msg.Type {
 	case "resize":
 		if msg.Cols > 0 && msg.Rows > 0 {
@@ -121,22 +121,22 @@ func (c *Client) handleCоntrоl(msg ControlMessage) {
 
 	case "take_control":
 		if c.userID != "" {
-			c.hub.TakeCоntrol(c.userID)
+			c.hub.TakeControl(c.userID)
 		}
 
 	case "request_control":
 		if c.userID != "" {
-			c.hub.RequestCоntrol(c.userID)
+			c.hub.RequestControl(c.userID)
 		}
 
 	case "grant_control":
 		if c.userID != "" && msg.To != "" {
-			c.hub.GrantCоntrol(c.userID, msg.To)
+			c.hub.GrantControl(c.userID, msg.To)
 		}
 
 	case "revoke_control":
 		if c.userID != "" {
-			c.hub.RevоkeCоntrol(c.userID)
+			c.hub.RevokeControl(c.userID)
 		}
 
 	case "execute":

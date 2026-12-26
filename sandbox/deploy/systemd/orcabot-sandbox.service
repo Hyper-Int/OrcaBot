@@ -1,0 +1,36 @@
+# TEMPLATE - not installed, not started, not verified on a live host.
+# Copy to /etc/systemd/system/ only with the host owner's approval.
+# Needs systemd >= 247 for LoadCredential= (the dev host has 259).
+#
+# Credentials: root-owned 0600 source files are copied by systemd into a private
+# tmpfs ($CREDENTIALS_DIRECTORY) visible only to this unit. Nothing secret goes
+# in Environment=/EnvironmentFile=, so /proc/<pid>/environ holds no key.
+[Unit]
+Description=OrcaBot sandbox server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=orcabot
+Group=orcabot
+WorkingDirectory=/var/lib/orcabot
+EnvironmentFile=/etc/orcabot/sandbox.env
+LoadCredential=broker-token:/etc/opencode-secrets/orcabot-broker-token
+ExecStart=/usr/local/bin/orcabot-sandbox
+Restart=on-failure
+
+# PTY children get separate uids (pool 2000-2099), which needs setuid/setgid on
+# the parent and nothing else. Without them the server refuses to spawn PTYs.
+NoNewPrivileges=yes
+AmbientCapabilities=CAP_SETUID CAP_SETGID
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID
+ProtectProc=invisible
+ProcSubset=pid
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/orcabot
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target

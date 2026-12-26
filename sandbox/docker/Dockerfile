@@ -4,7 +4,7 @@
 # =============================================================================
 # Stage 1: Build Go binary
 # =============================================================================
-FROM golang:1.23-bookworm AS builder
+FROM golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db AS builder
 
 WORKDIR /build
 
@@ -27,7 +27,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -o /build/orcabot-guest-timesync ./cmd/gue
 # =============================================================================
 # Stage 2: Sandbox runtime image
 # =============================================================================
-FROM debian:bookworm-slim
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 
 # Prevent interactive prompts during package installation
 ENV DEBIAN_FRONTEND=noninteractive
@@ -96,12 +96,24 @@ RUN curl -fsSL https://github.com/novnc/noVNC/archive/refs/tags/v1.6.0.tar.gz \
     && ln -sf /usr/share/novnc/vnc.html /usr/share/novnc/index.html
 
 # Install Node.js 22 (required by Claude Code, Codex, Gemini CLI)
-RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
-    && apt-get install -y nodejs \
+# PINNED (audit F7): the official tarball, verified against its SHA256 from
+# https://nodejs.org/dist/v22.24.0/SHASUMS256.txt, replaces `setup_22.x | bash`
+# (live script, run as root) and `npm@latest`; npm is the one bundled with Node.
+ARG NODE_VERSION=22.24.0
+ARG NODE_SHA256_X64=d97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2
+ARG NODE_SHA256_ARM64=2c80687029b236cb3db838be270e061391b6cee0bf32ac9aa303a3f15c405152
+RUN apt-get update && apt-get install -y --no-install-recommends xz-utils \
     && rm -rf /var/lib/apt/lists/* \
-    && curl -fsSL https://registry.npmjs.org/npm/-/npm-10.9.2.tgz | tar -xz -C /tmp \
-    && node /tmp/package/bin/npm-cli.js install -g npm@latest \
-    && rm -rf /tmp/package
+    && case "$(uname -m)" in \
+         x86_64)  NARCH=x64;   NSHA="$NODE_SHA256_X64" ;; \
+         aarch64) NARCH=arm64; NSHA="$NODE_SHA256_ARM64" ;; \
+         *) echo "unsupported arch $(uname -m)" >&2; exit 1 ;; \
+       esac \
+    && curl -fsSL -o /tmp/node.tar.xz "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${NARCH}.tar.xz" \
+    && echo "${NSHA}  /tmp/node.tar.xz" | sha256sum -c - \
+    && tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --no-same-owner \
+    && rm /tmp/node.tar.xz \
+    && node --version && npm --version
 
 # Install Claude Code via the native installer.
 # WHY not npm: `npm install -g @anthropic-ai/claude-code` ships the real binary as a
@@ -114,7 +126,15 @@ RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
 # ("Failed to install"). The versioned binary itself is HOME-independent, so we point
 # /usr/local/bin/claude straight at it in a shared path — works for every pty user.
 ENV DISABLE_INSTALLATION_CHECKS=1
-RUN curl -fsSL https://claude.ai/install.sh | bash \
+# PINNED (audit F7): the installer script is verified by SHA256 and told the
+# version; the installer itself checks the binary against the release manifest.
+# Bump both together: curl -fsSL https://claude.ai/install.sh | sha256sum
+ARG CLAUDE_CODE_VERSION=2.1.358
+ARG CLAUDE_INSTALLER_SHA256=2c5506d110560bf618bbe88f678f2c2a0047c86a9c6585fc84976120b1de0b44
+RUN curl -fsSL -o /tmp/claude-install.sh https://claude.ai/install.sh \
+    && echo "${CLAUDE_INSTALLER_SHA256}  /tmp/claude-install.sh" | sha256sum -c - \
+    && bash /tmp/claude-install.sh "${CLAUDE_CODE_VERSION}" \
+    && rm /tmp/claude-install.sh \
     && CLAUDE_BIN="$(readlink -f /root/.local/bin/claude)" \
     && install -D -m 0755 "$CLAUDE_BIN" /opt/claude/claude \
     && rm -f /usr/bin/claude \
@@ -123,10 +143,10 @@ RUN curl -fsSL https://claude.ai/install.sh | bash \
     && claude --version
 
 # Install Codex CLI (OpenAI)
-RUN npm cache clean --force && npm install -g @openai/codex@latest
+RUN npm cache clean --force && npm install -g @openai/codex@0.180.0
 
 # Install Gemini CLI (Google)
-RUN npm cache clean --force && npm install -g @google/gemini-cli@latest
+RUN npm cache clean --force && npm install -g @google/gemini-cli@0.74.1
 
 # Install Antigravity CLI (Google, `agy`): Gemini CLI's successor for Google AI Pro/Ultra
 # plans (Gemini CLI stopped serving them on 2026-06-18). Google's installer
@@ -308,10 +328,9 @@ COPY --from=builder /build/orcabot-guest-timesync /usr/local/bin/orcabot-guest-t
 
 # uv (fast Python package manager) — baked in so benchmark harnesses
 # (e.g. slop-code-bench `uv sync`) can build a venv without a network install.
-# NOTE: :latest is unpinned — pin to a specific uv version once confirmed, per the
-# repo's unpinned-dependency guidance (an image rebuild can otherwise inherit an
-# upstream uv change).
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
+# PINNED by digest (audit F7; was :latest). Resolve a newer one with:
+#   curl -sI -H 'Accept: application/vnd.oci.image.index.v1+json' https://ghcr.io/v2/astral-sh/uv/manifests/<tag>
+COPY --from=ghcr.io/astral-sh/uv@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f /uv /uvx /usr/local/bin/
 
 # Force the CURRENT chromium (placed late so this cache-bust only re-runs this cheap
 # layer, not the heavy npm/agent installs above). The base apt layer is Docker-cached
@@ -321,11 +340,15 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
 # the mirror and upgrades to the current build; CHROMIUM_CACHEBUST (a timestamp from
 # build-images.sh) makes the layer re-run every build instead of caching stale.
 ARG CHROMIUM_CACHEBUST=0
+# Floor, not a pin: 150.0.7871.46 crashes on launch (see above), .100 fixes it.
+ARG CHROMIUM_FLOOR_VERSION=150.0.7871.100
 RUN echo "chromium-refresh ${CHROMIUM_CACHEBUST}" \
     && apt-get update \
+    # pin-exempt: security-update layer; CHROMIUM_FLOOR_VERSION below fails the build on a regression
     && apt-get install -y --no-install-recommends --only-upgrade chromium \
     && rm -rf /var/lib/apt/lists/* \
-    && (chromium.real --version 2>/dev/null || chromium --version)
+    && (chromium.real --version 2>/dev/null || chromium --version) \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' chromium)" ge "${CHROMIUM_FLOOR_VERSION}"
 
 # REVISION: chromium-policies-v1-no-component-downloads
 # Managed Chromium policies (root-owned, so agents can't change them). Chromium 155

@@ -44,7 +44,7 @@ func procRowInode(local, remote string, st string, uid, inode int) string {
 
 func scanTable(t *testing.T, table string, local, remote *net.TCPAddr) (int, bool, error) {
 	t.Helper()
-	rows, err := parsеProcNetTCP(strings.NewReader(table))
+	rows, err := parseProcNetTCP(strings.NewReader(table))
 	if err != nil {
 		t.Fatal(err)
 	}

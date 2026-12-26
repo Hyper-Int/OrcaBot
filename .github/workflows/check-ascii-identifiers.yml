@@ -1,0 +1,23 @@
+name: check-ascii-identifiers
+
+# Audit F12: mixed-script (Cyrillic/Latin) identifiers are invisible in review
+# and can shadow a security check. Fail the build on any non-ASCII identifier.
+on:
+  pull_request:
+    paths:
+      - 'sandbox/**/*.go'
+      - '.github/workflows/check-ascii-identifiers.yml'
+  push:
+    branches: [main]
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: sandbox/go.mod
+      - name: Go identifiers are ASCII
+        working-directory: sandbox
+        run: go test ./internal/asciilint -count=1

@@ -31,7 +31,7 @@ func init() {
 // reach a service pool UIDs are blocked from (browser ports, MCPLocal).
 var brokerTransport = func() *http.Transport {
 	t := http.DefaultTransport.(*http.Transport).Clone()
-	t.DialContext = egress.GuardеdDialContеxt(30 * time.Second)
+	t.DialContext = egress.GuardedDialContext(30 * time.Second)
 	return t
 }()
 

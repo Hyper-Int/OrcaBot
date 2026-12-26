@@ -5,10 +5,19 @@ import (
 	"io"
 	"regexp"
 	"strconv"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
 )
+
+func TestFilterSensitiveEnv_allowsOnlySafeEnvironment(t *testing.T) {
+	got := filterSensitiveEnv([]string{"PATH=/bin", "HOME=/home/user", "CLIPROXY_API_KEY=secret", "CUSTOM=value", "LANG=en_US.UTF-8"})
+	want := []string{"PATH=/bin", "HOME=/home/user", "LANG=en_US.UTF-8"}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("filtered environment = %q, want %q", got, want)
+	}
+}
 
 func TestPTYCreate(t *testing.T) {
 	p, err := New("/bin/sh", 80, 24)

@@ -211,7 +211,7 @@ func (s *Server) handleBrowserMCPTools() []BrowserTool {
 // handleBrowserMCPCall handles MCP tool calls for browser automation
 func (s *Server) handleBrowserMCPCall(w http.ResponseWriter, r *http.Request, toolName string, args map[string]interface{}) {
 	sessionID := r.PathValue("sessionId")
-	session := s.getSessiоnOrErrоr(w, sessionID)
+	session := s.getSessionOrError(w, sessionID)
 	if session == nil {
 		return
 	}
@@ -325,7 +325,7 @@ func (s *Server) handleBrowserMCPCall(w http.ResponseWriter, r *http.Request, to
 		if len(content) > 50000 {
 			content = content[:50000] + "\n... (truncated)"
 		}
-		mcpResponse(content)
+		mcpResponse(wrapBrowserText("browser_get_content", content))
 
 	case "browser_get_html":
 		html, err := session.BrowserGetHTML()
@@ -337,7 +337,7 @@ func (s *Server) handleBrowserMCPCall(w http.ResponseWriter, r *http.Request, to
 		if len(html) > 100000 {
 			html = html[:100000] + "\n... (truncated)"
 		}
-		mcpResponse(html)
+		mcpResponse(wrapBrowserText("browser_get_html", html))
 
 	case "browser_get_url":
 		url, err := session.BrowserGetURL()
@@ -345,7 +345,7 @@ func (s *Server) handleBrowserMCPCall(w http.ResponseWriter, r *http.Request, to
 			mcpError(err)
 			return
 		}
-		mcpResponse(url)
+		mcpResponse(wrapBrowserText("browser_get_url", url))
 
 	case "browser_get_title":
 		title, err := session.BrowserGetTitle()
@@ -353,7 +353,7 @@ func (s *Server) handleBrowserMCPCall(w http.ResponseWriter, r *http.Request, to
 			mcpError(err)
 			return
 		}
-		mcpResponse(title)
+		mcpResponse(wrapBrowserText("browser_get_title", title))
 
 	case "browser_wait":
 		selector, _ := args["selector"].(string)
@@ -382,7 +382,7 @@ func (s *Server) handleBrowserMCPCall(w http.ResponseWriter, r *http.Request, to
 			mcpError(err)
 			return
 		}
-		mcpResponse(result)
+		mcpResponse(wrapBrowserText("browser_evaluate", result))
 
 	case "browser_scroll":
 		x := 0
@@ -518,7 +518,7 @@ func (s *Server) handleBrowserMCPCallForPTY(w http.ResponseWriter, session *sess
 		if len(content) > 50000 {
 			content = content[:50000] + "\n... (truncated)"
 		}
-		mcpResponse(content)
+		mcpResponse(wrapBrowserText("browser_get_content", content))
 
 	case "browser_get_html":
 		html, err := session.BrowserGetHTML()
@@ -530,7 +530,7 @@ func (s *Server) handleBrowserMCPCallForPTY(w http.ResponseWriter, session *sess
 		if len(html) > 100000 {
 			html = html[:100000] + "\n... (truncated)"
 		}
-		mcpResponse(html)
+		mcpResponse(wrapBrowserText("browser_get_html", html))
 
 	case "browser_get_url":
 		url, err := session.BrowserGetURL()
@@ -538,7 +538,7 @@ func (s *Server) handleBrowserMCPCallForPTY(w http.ResponseWriter, session *sess
 			mcpError(err)
 			return
 		}
-		mcpResponse(url)
+		mcpResponse(wrapBrowserText("browser_get_url", url))
 
 	case "browser_get_title":
 		title, err := session.BrowserGetTitle()
@@ -546,7 +546,7 @@ func (s *Server) handleBrowserMCPCallForPTY(w http.ResponseWriter, session *sess
 			mcpError(err)
 			return
 		}
-		mcpResponse(title)
+		mcpResponse(wrapBrowserText("browser_get_title", title))
 
 	case "browser_wait":
 		selector, _ := args["selector"].(string)
@@ -575,7 +575,7 @@ func (s *Server) handleBrowserMCPCallForPTY(w http.ResponseWriter, session *sess
 			mcpError(err)
 			return
 		}
-		mcpResponse(result)
+		mcpResponse(wrapBrowserText("browser_evaluate", result))
 
 	case "browser_scroll":
 		x := 0

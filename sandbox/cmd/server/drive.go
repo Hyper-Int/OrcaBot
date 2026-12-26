@@ -24,7 +24,7 @@ type driveSyncRequest struct {
 }
 
 func (s *Server) handleDriveSync(w http.ResponseWriter, r *http.Request) {
-	session := s.getSessiоnOrErrоr(w, r.PathValue("sessionId"))
+	session := s.getSessionOrError(w, r.PathValue("sessionId"))
 	if session == nil {
 		return
 	}
@@ -79,7 +79,7 @@ func (s *Server) runDriveSync(ctx context.Context, session *sessions.Session, da
 		return err
 	}
 
-	root := filepath.Join(session.Wоrkspace().Root(), filepath.FromSlash(manifest.FolderPath))
+	root := filepath.Join(session.Workspace().Root(), filepath.FromSlash(manifest.FolderPath))
 	if err := os.MkdirAll(root, 0755); err != nil {
 		s.reportDriveError(ctx, dashboardID, err)
 		return err
