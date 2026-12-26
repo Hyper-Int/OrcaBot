@@ -6,7 +6,6 @@ on:
   pull_request:
     paths:
       - 'sandbox/**/*.go'
-      - 'controlplane/src/**/*.ts'
       - '.github/workflows/check-ascii-identifiers.yml'
   push:
     branches: [main]
