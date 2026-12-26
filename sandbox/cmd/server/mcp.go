@@ -474,9 +474,16 @@ func (s *Server) handleMCPCallToolForPTY(w http.ResponseWriter, r *http.Request,
 	}
 	defer resp.Body.Close()
 
+	// UI tool results carry canvas/note text written by users and other agents:
+	// label it as untrusted data. REVISION: untrusted-v1-provenance-wrapper
+	respBody, readErr := io.ReadAll(io.LimitReader(resp.Body, maxFileSizeBytes))
+	if readErr != nil {
+		http.Error(w, "E79852: "+readErr.Error(), http.StatusBadGateway)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(resp.StatusCode)
-	io.Copy(w, resp.Body)
+	_, _ = w.Write(wrapMCPContentJSON("ui:"+incomingReq.Name, respBody, toolResultMaxBytes()))
 }
 
 // handleMCPCallTool handles tool calls - routes to ForPTY variant after extracting session/ptyID.
@@ -639,6 +646,8 @@ func (s *Server) handleIntegrationToolCallForPTY(w http.ResponseWriter, r *http.
 	} else {
 		resultText = "No data returned"
 	}
+	// Mail, docs and issues are third-party text. REVISION: untrusted-v1-provenance-wrapper
+	resultText = wrapUntrusted("integration:"+provider, resultText, toolResultMaxBytes())
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"content": []map[string]interface{}{
