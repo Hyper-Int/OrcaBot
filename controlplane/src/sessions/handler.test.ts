@@ -19,7 +19,7 @@ import {
 } from '../../tests/helpers';
 import { createMockSandboxServer } from '../../tests/mocks/sandbox';
 import { SandboxClient } from '../sandbox/client';
-import { createSessiоn, applySecretsToSession } from './handler';
+import { createSession, applySecretsToSession } from './handler';
 import { ensureDriveCache } from '../storage/drive-cache';
 import type { TestContext } from '../../tests/helpers';
 
@@ -56,7 +56,7 @@ describe('Session Handlers', () => {
     it('should create session via sandbox client', async () => {
       const client = new SandboxClient(ctx.env.SANDBOX_URL);
 
-      const session = await client.createSessiоn();
+      const session = await client.createSession();
 
       expect(session).toHaveProperty('id');
       expect(session.id).toBeTruthy();
@@ -71,7 +71,7 @@ describe('Session Handlers', () => {
       const dashboard = await seedDashboard(ctx.db, testUser.id);
       const item = await seedDashboardItem(ctx.db, dashboard.id, { type: 'terminal' });
 
-      const response = await createSessiоn(ensureDriveCache(ctx.env), dashboard.id, item.id, testUser.id, testUser.name);
+      const response = await createSession(ensureDriveCache(ctx.env), dashboard.id, item.id, testUser.id, testUser.name);
       expect(response.status).toBe(201);
 
       const data = await response.json() as Record<string, any>;
@@ -107,7 +107,7 @@ describe('Session Handlers', () => {
         return ['OWNER_KEY'];
       });
 
-      const response = await createSessiоn(ensureDriveCache(ctx.env), dashboard.id, item.id, testUser.id, testUser.name);
+      const response = await createSession(ensureDriveCache(ctx.env), dashboard.id, item.id, testUser.id, testUser.name);
       expect(response.status).toBe(201);
       expect(calls).toHaveLength(2);
       expect(calls[1]).not.toBe(calls[0]);
@@ -120,7 +120,7 @@ describe('Session Handlers', () => {
       const dashboard = await seedDashboard(ctx.db, testUser.id);
       const item = await seedDashboardItem(ctx.db, dashboard.id, { type: 'terminal' });
       // A live sandbox session with a collaborator's secret still tracked.
-      const old = await new SandboxClient(ctx.env.SANDBOX_URL).createSessiоn();
+      const old = await new SandboxClient(ctx.env.SANDBOX_URL).createSession();
       await ctx.db.prepare(`
         INSERT INTO dashboard_sandboxes (dashboard_id, sandbox_session_id, sandbox_machine_id, applied_secret_names, created_at)
         VALUES (?, ?, '', ?, ?)
@@ -135,7 +135,7 @@ describe('Session Handlers', () => {
         return HttpResponse.json({ status: 'ok' });
       }));
 
-      const response = await createSessiоn(ensureDriveCache(ctx.env), dashboard.id, item.id, testUser.id, testUser.name);
+      const response = await createSession(ensureDriveCache(ctx.env), dashboard.id, item.id, testUser.id, testUser.name);
       expect(response.status).toBe(201);
       const data = await response.json() as Record<string, any>;
       expect(data.session.sandboxSessionId).not.toBe(old.id);
@@ -162,7 +162,7 @@ describe('Session Handlers', () => {
         return HttpResponse.json({ status: 'ok' });
       }));
 
-      const response = await createSessiоn(ensureDriveCache(ctx.env), dashboard.id, item.id, testUser.id, testUser.name);
+      const response = await createSession(ensureDriveCache(ctx.env), dashboard.id, item.id, testUser.id, testUser.name);
       expect(response.status).toBe(201);
       expect(pushes.map((b) => b.unset)).toEqual([['COLLAB_KEY', 'COLLAB_KEY_BROKER']]);
     });
@@ -179,8 +179,8 @@ describe('Session Handlers', () => {
       const dashboard = await seedDashboard(ctx.db, testUser.id);
       const item = await seedDashboardItem(ctx.db, dashboard.id, { type: 'terminal' });
       const client = new SandboxClient(ctx.env.SANDBOX_URL);
-      const old = await client.createSessiоn();
-      const current = await client.createSessiоn();
+      const old = await client.createSession();
+      const current = await client.createSession();
       const stale = await seedSession(ctx.db, dashboard.id, item.id, { sandboxSessionId: old.id, ownerUserId: testUser.id });
       await ctx.db.prepare(`
         INSERT INTO dashboard_sandboxes (dashboard_id, sandbox_session_id, sandbox_machine_id, applied_secret_names, created_at)
@@ -205,7 +205,7 @@ describe('Session Handlers', () => {
     it('does not push to a retired sandbox', async () => {
       const dashboard = await seedDashboard(ctx.db, testUser.id);
       const item = await seedDashboardItem(ctx.db, dashboard.id, { type: 'terminal' });
-      const old = await new SandboxClient(ctx.env.SANDBOX_URL).createSessiоn();
+      const old = await new SandboxClient(ctx.env.SANDBOX_URL).createSession();
       await seedSession(ctx.db, dashboard.id, item.id, { sandboxSessionId: old.id, ownerUserId: testUser.id });
       await ctx.db.prepare(`
         INSERT INTO dashboard_sandboxes (dashboard_id, sandbox_session_id, sandbox_machine_id, applied_secret_names, created_at)
@@ -231,7 +231,7 @@ describe('Session Handlers', () => {
       const item = await seedDashboardItem(ctx.db, dashboard.id, { type: 'terminal' });
       vi.spyOn(secretsHandler, 'applyDashboardOwnerSecrets').mockRejectedValue(new Error(message));
 
-      const response = await createSessiоn(ensureDriveCache(ctx.env), dashboard.id, item.id, testUser.id, testUser.name);
+      const response = await createSession(ensureDriveCache(ctx.env), dashboard.id, item.id, testUser.id, testUser.name);
       expect(response.status).toBeGreaterThanOrEqual(500);
       expect(ptysStarted()).toBe(0);
     });
@@ -243,7 +243,7 @@ describe('Session Handlers', () => {
         .mockRejectedValueOnce(new Error('Failed to update env: 404'))
         .mockRejectedValueOnce(new Error('Failed to update env: 403'));
 
-      const response = await createSessiоn(ensureDriveCache(ctx.env), dashboard.id, item.id, testUser.id, testUser.name);
+      const response = await createSession(ensureDriveCache(ctx.env), dashboard.id, item.id, testUser.id, testUser.name);
       expect(response.status).toBeGreaterThanOrEqual(500);
       expect(spy).toHaveBeenCalledTimes(2);
       expect(ptysStarted()).toBe(0);
@@ -301,7 +301,7 @@ describe('Session Handlers', () => {
         // Not known to the mock sandbox: the VM answers, but 404s the session.
         await seedVm(dashboard.id, 'lost-session', 'vm-restarted-1', 'vol-workspace-1');
 
-        const response = await createSessiоn(ensureDriveCache(ctx.env), dashboard.id, item.id, testUser.id, testUser.name);
+        const response = await createSession(ensureDriveCache(ctx.env), dashboard.id, item.id, testUser.id, testUser.name);
         expect(response.status).toBe(201);
         const data = await response.json() as Record<string, any>;
         const row = await vmRow(dashboard.id);
@@ -321,7 +321,7 @@ describe('Session Handlers', () => {
         const before = new Set(mockSandbox.sessions.keys());
 
         const responses = await Promise.all(items.map((item) =>
-          createSessiоn(ensureDriveCache(ctx.env), dashboard.id, item.id, testUser.id, testUser.name)));
+          createSession(ensureDriveCache(ctx.env), dashboard.id, item.id, testUser.id, testUser.name)));
         const ids = await Promise.all(responses.map(async (r) => {
           expect(r.status).toBe(201);
           return ((await r.json()) as Record<string, any>).session.sandboxSessionId as string;
@@ -339,7 +339,7 @@ describe('Session Handlers', () => {
         // Fly no longer knows the machine: the dashboard must move to a new VM.
         await seedVm(dashboard.id, 'lost-session', 'gone-vm-3', 'vol-workspace-3');
 
-        await createSessiоn(ensureDriveCache(ctx.env), dashboard.id, item.id, testUser.id, testUser.name);
+        await createSession(ensureDriveCache(ctx.env), dashboard.id, item.id, testUser.id, testUser.name);
         const snapshot = flyCalls.indexOf('POST /volumes/vol-workspace-3/snapshots');
         expect(snapshot).toBeGreaterThanOrEqual(0);
         // Taken before anything is provisioned for the new VM.

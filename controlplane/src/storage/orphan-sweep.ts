@@ -18,7 +18,7 @@
 
 import type { Env } from '../types';
 import type { EnvWithDriveCache } from './drive-cache';
-import { purgeDashbоardStorage } from '../sessions/handler';
+import { purgeDashboardStorage } from '../sessions/handler';
 
 /** SQLite caps bound parameters (~999); stay well under when checking ids. */
 const ID_CHUNK = 400;
@@ -93,7 +93,7 @@ async function measurePrefix(
 }
 
 /** Every dashboard id referenced anywhere in the bucket. */
-async function discoverDashbоardIds(bucket: R2Bucket): Promise<Set<string>> {
+async function discoverDashboardIds(bucket: R2Bucket): Promise<Set<string>> {
   const ids = new Set<string>();
 
   for (const prefix of ['workspace/', 'drive/']) {
@@ -113,7 +113,7 @@ async function discoverDashbоardIds(bucket: R2Bucket): Promise<Set<string>> {
 }
 
 /** Subset of `ids` that still have a row in `dashboards`. */
-async function findLiveDashbоardIds(env: Env, ids: string[]): Promise<Set<string>> {
+async function findLiveDashboardIds(env: Env, ids: string[]): Promise<Set<string>> {
   const live = new Set<string>();
 
   for (let i = 0; i < ids.length; i += ID_CHUNK) {
@@ -147,8 +147,8 @@ export async function sweepOrphanedStorage(
   const limit = options.limit && options.limit > 0 ? options.limit : Infinity;
   const bucket = env.DRIVE_CACHE;
 
-  const candidateIds = [...(await discoverDashbоardIds(bucket))];
-  const live = await findLiveDashbоardIds(env, candidateIds);
+  const candidateIds = [...(await discoverDashboardIds(bucket))];
+  const live = await findLiveDashboardIds(env, candidateIds);
 
   const allOrphans = candidateIds.filter((id) => !live.has(id));
   const orphans = allOrphans.slice(0, limit === Infinity ? undefined : limit);
@@ -173,7 +173,7 @@ export async function sweepOrphanedStorage(
     if (apply) {
       // Reuse the same purge the delete path uses, so the sweep and normal
       // deletion can never disagree about what belongs to a dashboard.
-      await purgeDashbоardStorage(env, dashboardId);
+      await purgeDashboardStorage(env, dashboardId);
     }
   }
 

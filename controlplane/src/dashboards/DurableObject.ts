@@ -31,7 +31,7 @@ interface HibernatingWebSocket extends WebSocket {
 }
 
 // Rate limiter for error logging to prevent log spam
-class RatеLimitedLogger {
+class RateLimitedLogger {
   private lastLogTime = 0;
   private suppressedCount = 0;
   private readonly minIntervalMs: number;
@@ -67,7 +67,7 @@ export class DashboardDO implements DurableObject {
   private pendingBrowserOpenUrl: string | null = null;
   private initPromise: Promise<void>;
   // Rate-limited logger for WebSocket parse errors
-  private parseErrorLogger = new RatеLimitedLogger(5000);
+  private parseErrorLogger = new RateLimitedLogger(5000);
 
   constructor(state: DurableObjectState) {
     this.state = state;

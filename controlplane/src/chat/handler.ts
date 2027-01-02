@@ -663,13 +663,13 @@ async function executeTool(
     // ==========================================
 
     if (toolName === 'dashboard_list') {
-      const response = await dashboards.listDashbоards(env, userId);
+      const response = await dashboards.listDashboards(env, userId);
       const data = await response.json();
       return { result: data as Record<string, unknown>, isError: !response.ok };
     }
 
     if (toolName === 'dashboard_create') {
-      const response = await dashboards.createDashbоard(env, userId, {
+      const response = await dashboards.createDashboard(env, userId, {
         name: args.name as string,
       });
       const data = await response.json();
@@ -677,7 +677,7 @@ async function executeTool(
     }
 
     if (toolName === 'dashboard_get') {
-      const response = await dashboards.getDashbоard(env, args.dashboard_id as string, userId);
+      const response = await dashboards.getDashboard(env, args.dashboard_id as string, userId);
       const data = await response.json();
       return { result: data as Record<string, unknown>, isError: !response.ok };
     }
@@ -695,7 +695,7 @@ async function executeTool(
     }
 
     if (toolName === 'dashboard_rename') {
-      const response = await dashboards.updateDashbоard(
+      const response = await dashboards.updateDashboard(
         env,
         args.dashboard_id as string,
         userId,
@@ -706,7 +706,7 @@ async function executeTool(
     }
 
     if (toolName === 'dashboard_delete') {
-      const response = await dashboards.deleteDashbоard(env, args.dashboard_id as string, userId);
+      const response = await dashboards.deleteDashboard(env, args.dashboard_id as string, userId);
       if (response.status === 204) {
         return { result: { success: true, message: 'Dashboard deleted' }, isError: false };
       }

@@ -15,7 +15,7 @@
  */
 
 import type { Env, UICommand, DashboardItem, DashboardEdge } from '../types';
-import { checkDashbоardAccess } from '../auth/access';
+import { checkDashboardAccess } from '../auth/access';
 import { formatEdge, formatItem } from '../dashboards/handler';
 
 /**
@@ -488,7 +488,7 @@ export async function callTool(
   // Access control: if userId is provided, check dashboard membership
   // Internal calls (from sandbox proxy or schedules) don't pass userId
   if (userId) {
-    const { hasAccess } = await checkDashbоardAccess(env, dashboardId, userId, 'editor');
+    const { hasAccess } = await checkDashboardAccess(env, dashboardId, userId, 'editor');
     if (!hasAccess) {
       return Response.json(
         { error: 'E79802: Access denied - you are not a member of this dashboard' },
@@ -659,8 +659,8 @@ export async function callTool(
   }
 
   // Send the command to the DashboardDO
-  const dо = getDashboardDO(env, dashboardId);
-  const response = await dо.fetch(
+  const dashboardStub = getDashboardDO(env, dashboardId);
+  const response = await dashboardStub.fetch(
     new Request('http://do/ui-command', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -700,7 +700,7 @@ export async function callTool(
 export async function getItems(env: Env, dashboardId: string, userId?: string): Promise<Response> {
   // Access control: if userId is provided, check dashboard membership
   if (userId) {
-    const { hasAccess } = await checkDashbоardAccess(env, dashboardId, userId, 'viewer');
+    const { hasAccess } = await checkDashboardAccess(env, dashboardId, userId, 'viewer');
     if (!hasAccess) {
       return Response.json(
         { error: 'E79803: Access denied - you are not a member of this dashboard' },

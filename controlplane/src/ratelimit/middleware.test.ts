@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { checkRateLimitIp, checkRateLimitUser, checkRatеLimitByKey } from './middleware';
+import { checkRateLimitIp, checkRateLimitUser, checkRateLimitByKey } from './middleware';
 import type { Env } from '../types';
 
 describe('Rate Limiting Middleware', () => {
@@ -121,11 +121,11 @@ describe('Rate Limiting Middleware', () => {
     });
   });
 
-  describe('checkRatеLimitByKey()', () => {
+  describe('checkRateLimitByKey()', () => {
     it('should allow when rate limiter is not configured', async () => {
       const env = {} as Env;
 
-      const result = await checkRatеLimitByKey('custom-key', env);
+      const result = await checkRateLimitByKey('custom-key', env);
 
       expect(result.allowed).toBe(true);
     });
@@ -141,7 +141,7 @@ describe('Rate Limiting Middleware', () => {
         },
       } as unknown as Env;
 
-      await checkRatеLimitByKey('api:expensive-operation', env);
+      await checkRateLimitByKey('api:expensive-operation', env);
 
       expect(capturedKey).toBe('api:expensive-operation');
     });

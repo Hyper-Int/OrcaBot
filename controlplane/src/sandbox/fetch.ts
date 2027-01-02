@@ -6,7 +6,7 @@ const MODULE_REVISION = 'sandbox-fetch-v4-identifier-renames';
 console.log(`[sandbox-fetch] REVISION: ${MODULE_REVISION} loaded at ${new Date().toISOString()}`);
 
 import type { Env } from '../types';
-import { signSandbоxRequest } from './request-signing';
+import { signSandboxRequest } from './request-signing';
 
 type SandboxFetchOptions = RequestInit & {
   machineId?: string;
@@ -77,7 +77,7 @@ export async function sandboxHeaders(
   } else {
     result.delete('X-Sandbox-Machine-ID');
   }
-  await signSandbоxRequest(env.SANDBOX_AUTH_SIGNING_KEY, result, method, url);
+  await signSandboxRequest(env.SANDBOX_AUTH_SIGNING_KEY, result, method, url);
   return result;
 }
 

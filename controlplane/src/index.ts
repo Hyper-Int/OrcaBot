@@ -12,7 +12,7 @@ console.log(`[controlplane] REVISION: controlplane-v31-session-liveness loaded a
 
 import type { Env, DashboardItem, RecipeStep, Session } from './types';
 import { authenticate, requireAuth, rejectPatAuth, requireInternalAuth, validateMcpAuth, devAuthSurfaceTrusted, type AuthContext } from './auth/middleware';
-import { authenticatеSandbox, authorizeSandboxForDashboard, requireSandboxDashboard, dashboardIdForSandboxSession, dashbоardIdForScheduleExecution, refreshSandbоxDashboardToken, sandboxInternalTokenEnv } from './auth/sandbox-auth';
+import { authenticateSandbox, authorizeSandboxForDashboard, requireSandboxDashboard, dashboardIdForSandboxSession, dashboardIdForScheduleExecution, refreshSandboxDashboardToken, sandboxInternalTokenEnv } from './auth/sandbox-auth';
 import { checkRateLimitIp, checkRateLimitUser } from './ratelimit/middleware';
 import { initializeDatabase } from './db/schema';
 import { ensureDb, type EnvWithDb } from './db/remote';
@@ -54,7 +54,7 @@ import { getSubscriptionStatus, hasActiveAccess, isExemptEmail } from './subscri
 import * as subscriptions from './subscriptions/handler';
 import { buildSessionCookie, createUserSession } from './auth/sessions';
 import { createApiToken, listApiTokens, revokeApiToken, revokeSelfApiToken } from './auth/api-token';
-import { checkAndCacheSandbоxHealth, getCachedHealth } from './health/checker';
+import { checkAndCacheSandboxHealth, getCachedHealth } from './health/checker';
 import { sendEmail, buildInterestThankYouEmail, buildInterestNotificationEmail, buildTemplateReviewEmail } from './email/resend';
 import * as blog from './blog/handler';
 import * as tts from './tts/handler';
@@ -78,7 +78,7 @@ const CORS_ALLOWED_HEADERS = 'Content-Type, X-User-ID, X-User-Email, X-User-Name
 /**
  * Parse allowed origins from env. Returns null if all origins allowed (dev mode).
  */
-function parseAllоwedOrigins(env: Env): Set<string> | null {
+function parseAllowedOrigins(env: Env): Set<string> | null {
   if (!env.ALLOWED_ORIGINS) {
     return env.DEV_AUTH_ENABLED === 'true' ? null : new Set(); // Fail closed unless explicitly in dev
   }
@@ -92,7 +92,7 @@ function parseAllоwedOrigins(env: Env): Set<string> | null {
 /**
  * Check if origin is allowed. Rejects null/empty origins when allowlist is configured.
  */
-function isOriginAllоwed(origin: string | null, allowedOrigins: Set<string> | null): boolean {
+function isOriginAllowed(origin: string | null, allowedOrigins: Set<string> | null): boolean {
   // Dev mode - allow everything
   if (allowedOrigins === null) {
     return true;
@@ -117,7 +117,7 @@ const CSRF_COOKIE_AUTH_METHODS = new Set(['session', 'cf-access']);
  * Starting, stopping or steering the dashboard browser drives a shared VM
  * browser, so it takes the same role as editing the dashboard (owner/editor).
  */
-async function requireBrоwserControl(env: Env, dashboardId: string, userId: string): Promise<Response | null> {
+async function requireBrowserControl(env: Env, dashboardId: string, userId: string): Promise<Response | null> {
   const access = await env.DB.prepare(
     `SELECT role FROM dashboard_members WHERE dashboard_id = ? AND user_id = ?`
   ).bind(dashboardId, userId).first<{ role: string }>();
@@ -163,7 +163,7 @@ const EMBED_MAX_REDIRECTS = 5;
 const EMBED_DNS_TIMEOUT_MS = 3_000;
 const EMBED_DNS_ENDPOINT = 'https://cloudflare-dns.com/dns-query';
 
-function cоrsRespоnse(response: Response, origin: string | null, allowedOrigins: Set<string> | null): Response {
+function corsResponse(response: Response, origin: string | null, allowedOrigins: Set<string> | null): Response {
   // Don't wrap WebSocket upgrade responses - they have a special webSocket property
   // that would be lost if we create a new Response
   if (response.status === 101) {
@@ -189,7 +189,7 @@ function cоrsRespоnse(response: Response, origin: string | null, allowedOrigin
   return newResponse;
 }
 
-function isPrivateHоstname(hostname: string): boolean {
+function isPrivateHostname(hostname: string): boolean {
   const lower = hostname.toLowerCase();
   if (lower === 'localhost' || lower.endsWith('.local')) {
     return true;
@@ -278,7 +278,7 @@ async function resolveDns(hostname: string, type: 'A' | 'AAAA'): Promise<string[
 }
 
 async function assertPublicHostname(hostname: string): Promise<void> {
-  if (isPrivateHоstname(hostname)) {
+  if (isPrivateHostname(hostname)) {
     throw new Error('E79736: URL not allowed');
   }
   if (isIpv4Literal(hostname) || isIpv6Literal(hostname)) {
@@ -357,7 +357,7 @@ async function fetchEmbedTarget(targetUrl: URL): Promise<{ response: Response; f
   throw new Error('E79737: Too many redirects');
 }
 
-function parseFrameAncestоrs(csp: string | null): string[] | null {
+function parseFrameAncestors(csp: string | null): string[] | null {
   if (!csp) return null;
   const directives = csp
     .split(';')
@@ -370,7 +370,7 @@ function parseFrameAncestоrs(csp: string | null): string[] | null {
   return frameAncestors.split(/\s+/).slice(1);
 }
 
-function matchSоurceExpressiоn(source: string, origin: string): boolean {
+function matchSourceExpression(source: string, origin: string): boolean {
   if (source === '*') return true;
 
   if (source === "'self'") {
@@ -390,7 +390,7 @@ function matchSоurceExpressiоn(source: string, origin: string): boolean {
   return regex.test(origin);
 }
 
-function isOriginAllоwedByFrameAncestors(
+function isOriginAllowedByFrameAncestors(
   sources: string[],
   origin: string | null,
   targetOrigin: string
@@ -406,10 +406,10 @@ function isOriginAllоwedByFrameAncestors(
     return origin === targetOrigin;
   }
 
-  return sources.some((source) => matchSоurceExpressiоn(source, origin));
+  return sources.some((source) => matchSourceExpression(source, origin));
 }
 
-async function prоxySandbоxWebSоcket(
+async function proxySandboxWebSocket(
   request: Request,
   env: Env,
   sandboxSessionId: string,
@@ -469,7 +469,7 @@ async function prоxySandbоxWebSоcket(
   return response;
 }
 
-async function prоxySandbоxControlWebSоcket(
+async function proxySandboxControlWebSocket(
   request: Request,
   env: Env,
   sandboxSessionId: string,
@@ -489,7 +489,7 @@ async function prоxySandbоxControlWebSоcket(
   return fetch(proxyRequest);
 }
 
-async function prоxySandbоxRequest(
+async function proxySandboxRequest(
   request: Request,
   env: Env,
   path: string,
@@ -514,7 +514,7 @@ async function prоxySandbоxRequest(
   return fetch(proxyRequest);
 }
 
-async function prоxySandbоxWebSоcketPath(
+async function proxySandboxWebSocketPath(
   request: Request,
   env: Env,
   path: string,
@@ -543,12 +543,12 @@ async function resolveDashboardSandboxForBrowser(
   userId: string,
   preferredRegion?: string
 ): Promise<{ sandboxSessionId: string; sandboxMachineId: string } | Response> {
-  return sessions.ensureDashbоardSandbоx(env, dashboardId, userId, preferredRegion);
+  return sessions.ensureDashboardSandbox(env, dashboardId, userId, preferredRegion);
 }
 
 type EnvWithBindings = EnvWithDb & EnvWithDriveCache;
 
-async function getSessiоnWithAccess(
+async function getSessionWithAccess(
   env: EnvWithBindings,
   sessionId: string,
   userId: string
@@ -569,7 +569,7 @@ export default {
     const envWithDb = ensureDb(env);
     const envWithBindings = ensureDriveCache(envWithDb);
     const origin = request.headers.get('Origin');
-    const allowedOrigins = parseAllоwedOrigins(envWithBindings);
+    const allowedOrigins = parseAllowedOrigins(envWithBindings);
 
     // Handle CORS preflight
     if (request.method === 'OPTIONS') {
@@ -591,10 +591,10 @@ export default {
 
     try {
       const response = await handleRequest(request, envWithBindings, ctx);
-      return cоrsRespоnse(response, origin, allowedOrigins);
+      return corsResponse(response, origin, allowedOrigins);
     } catch (error) {
       if (isDesktopFeatureDisabledError(error)) {
-        return cоrsRespоnse(Response.json(
+        return corsResponse(Response.json(
           { error: 'E79150: Desktop feature disabled', message: (error as Error).message },
           { status: 501 }
         ), origin, allowedOrigins);
@@ -603,13 +603,13 @@ export default {
       // 400, not 500. Logged so a stray internal parse error isn't silent.
       if (error instanceof SyntaxError) {
         console.warn('Request body parse error (400):', error.message);
-        return cоrsRespоnse(Response.json(
+        return corsResponse(Response.json(
           { error: 'E79281: Invalid JSON body' },
           { status: 400 }
         ), origin, allowedOrigins);
       }
       console.error('Request error:', error);
-      return cоrsRespоnse(Response.json(
+      return corsResponse(Response.json(
         { error: withErrorCode(error instanceof Error ? error.message : 'Internal server error', 'E79151') },
         { status: 500 }
       ), origin, allowedOrigins);
@@ -620,9 +620,9 @@ export default {
   async scheduled(event: ScheduledEvent, env: Env): Promise<void> {
     const envWithDb = ensureDb(env);
     const envWithBindings = ensureDriveCache(envWithDb);
-    await checkAndCacheSandbоxHealth(envWithBindings);
+    await checkAndCacheSandboxHealth(envWithBindings);
     try {
-      await schedules.prоcessDueSchedules(envWithBindings);
+      await schedules.processDueSchedules(envWithBindings);
       await schedules.cleanupStaleExecutions(envWithBindings);
       // Messaging: retry buffered messages, wake stale, and clean up expired ones
       const { retryBufferedMessages, wakeAndDrainStaleMessages, cleanupExpiredMessages } = await import('./messaging/delivery');
@@ -1022,7 +1022,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
   // CSRF guard: cookie-authenticated state changes must come from an allowed origin.
   // The session cookie is SameSite=None (cross-origin frontend), and request.json()
   // parses text/plain, so a cross-site <form> POST would otherwise ride the cookie.
-  const csrfError = checkCsrf(request, auth.method, parseAllоwedOrigins(env));
+  const csrfError = checkCsrf(request, auth.method, parseAllowedOrigins(env));
   if (csrfError) return csrfError;
 
   // Unauthenticated IP rate limit (after auth to avoid double-limiting)
@@ -1505,7 +1505,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
       return Response.json({ error: 'E79735: Unsupported URL protocol' }, { status: 400 });
     }
 
-    if (isPrivateHоstname(targetUrl.hostname)) {
+    if (isPrivateHostname(targetUrl.hostname)) {
       return Response.json({ error: 'E79736: URL not allowed' }, { status: 400 });
     }
 
@@ -1559,9 +1559,9 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     }
 
     if (embeddable) {
-      const ancestors = parseFrameAncestоrs(csp);
+      const ancestors = parseFrameAncestors(csp);
       if (ancestors) {
-        embeddable = isOriginAllоwedByFrameAncestors(ancestors, origin, checkedOrigin);
+        embeddable = isOriginAllowedByFrameAncestors(ancestors, origin, checkedOrigin);
         if (!embeddable) {
           reason = 'frame_ancestors';
         }
@@ -1583,7 +1583,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
   if (segments[0] === 'dashboards' && segments.length === 1 && method === 'GET') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    return dashboards.listDashbоards(env, auth.user!.id);
+    return dashboards.listDashboards(env, auth.user!.id);
   }
 
   // POST /dashboards - Create dashboard
@@ -1591,14 +1591,14 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     const authError = requireAuth(auth);
     if (authError) return authError;
     const data = await request.json() as { name: string; templateId?: string; cloudId?: string };
-    return dashboards.createDashbоard(env, auth.user!.id, data, ctx, preferredRegion);
+    return dashboards.createDashboard(env, auth.user!.id, data, ctx, preferredRegion);
   }
 
   // GET /dashboards/:id - Get dashboard
   if (segments[0] === 'dashboards' && segments.length === 2 && method === 'GET') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    return dashboards.getDashbоard(env, segments[1], auth.user!.id);
+    return dashboards.getDashboard(env, segments[1], auth.user!.id);
   }
 
   // PUT /dashboards/:id - Update dashboard
@@ -1606,14 +1606,14 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     const authError = requireAuth(auth);
     if (authError) return authError;
     const data = await request.json() as { name?: string; autoSleep?: boolean };
-    return dashboards.updateDashbоard(env, segments[1], auth.user!.id, data);
+    return dashboards.updateDashboard(env, segments[1], auth.user!.id, data);
   }
 
   // DELETE /dashboards/:id - Delete dashboard
   if (segments[0] === 'dashboards' && segments.length === 2 && method === 'DELETE') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    return dashboards.deleteDashbоard(env, segments[1], auth.user!.id);
+    return dashboards.deleteDashboard(env, segments[1], auth.user!.id);
   }
 
   // WebSocket /dashboards/:id/ws - Real-time collaboration
@@ -1626,7 +1626,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     if (!wsSkipBilling && !(await hasActiveAccess(env, auth.user!.id, auth.user!.email, auth.user!.createdAt))) {
       return Response.json({ error: 'E79154: Subscription required', code: 'SUBSCRIPTION_REQUIRED' }, { status: 403 });
     }
-    return dashboards.cоnnectWebSоcket(
+    return dashboards.connectWebSocket(
       env,
       segments[1],
       auth.user!.id,
@@ -2226,53 +2226,53 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
   if (segments[0] === 'integrations') {
     const routeKey = `${method} ${segments.slice(1).join('/')}`;
     const integrationRoutes: Record<string, (request: Request, env: EnvWithDriveCache, auth: AuthContext) => Promise<Response> | Response> = {
-      'GET google/drive/connect': integrations.cоnnectGооgleDrive,
-      'GET google/drive/callback': (request, env) => integrations.callbackGооgleDrive(request, env),
-      'GET google/drive': integrations.getGооgleDriveIntegratiоn,
-      'GET google/drive/picker': integrations.renderGооgleDrivePicker,
-      'POST google/drive/folder': integrations.setGооgleDriveFоlder,
-      'DELETE google/drive/folder': integrations.unlinkGооgleDriveFоlder,
+      'GET google/drive/connect': integrations.connectGoogleDrive,
+      'GET google/drive/callback': (request, env) => integrations.callbackGoogleDrive(request, env),
+      'GET google/drive': integrations.getGoogleDriveIntegration,
+      'GET google/drive/picker': integrations.renderGoogleDrivePicker,
+      'POST google/drive/folder': integrations.setGoogleDriveFolder,
+      'DELETE google/drive/folder': integrations.unlinkGoogleDriveFolder,
       'DELETE google/drive/disconnect': integrations.disconnectGoogleDrive,
-      'GET google/drive/status': integrations.getGооgleDriveSyncStatus,
-      'GET google/drive/manifest': integrations.getGооgleDriveManifest,
-      'POST google/drive/sync': integrations.syncGооgleDriveMirrоr,
-      'POST google/drive/sync/large': integrations.syncGооgleDriveLargeFiles,
-      'GET github/connect': integrations.cоnnectGithub,
+      'GET google/drive/status': integrations.getGoogleDriveSyncStatus,
+      'GET google/drive/manifest': integrations.getGoogleDriveManifest,
+      'POST google/drive/sync': integrations.syncGoogleDriveMirror,
+      'POST google/drive/sync/large': integrations.syncGoogleDriveLargeFiles,
+      'GET github/connect': integrations.connectGithub,
       'GET github/callback': (request, env) => integrations.callbackGithub(request, env),
       'POST github/device/start': integrations.deviceStartGithub,
       'POST github/device/poll': integrations.devicePollGithub,
-      'GET github': integrations.getGithubIntegratiоn,
-      'GET github/repos': integrations.getGithubRepоs,
+      'GET github': integrations.getGithubIntegration,
+      'GET github/repos': integrations.getGithubRepos,
       'GET github/history': integrations.getGithubRepoHistory,
-      'POST github/repo': integrations.setGithubRepо,
-      'DELETE github/repo': integrations.unlinkGithubRepо,
+      'POST github/repo': integrations.setGithubRepo,
+      'DELETE github/repo': integrations.unlinkGithubRepo,
       'DELETE github/disconnect': integrations.disconnectGithub,
       'GET github/status': integrations.getGithubSyncStatus,
-      'POST github/sync': integrations.syncGithubMirrоr,
+      'POST github/sync': integrations.syncGithubMirror,
       'POST github/sync/large': integrations.syncGithubLargeFiles,
       'GET github/manifest': integrations.getGithubManifest,
-      'GET box/connect': integrations.cоnnectBоx,
-      'GET box/callback': (request, env) => integrations.callbackBоx(request, env),
-      'GET box': integrations.getBоxIntegratiоn,
-      'GET box/folders': integrations.getBоxFоlders,
-      'POST box/folder': integrations.setBоxFоlder,
-      'DELETE box/folder': integrations.unlinkBоxFоlder,
+      'GET box/connect': integrations.connectBox,
+      'GET box/callback': (request, env) => integrations.callbackBox(request, env),
+      'GET box': integrations.getBoxIntegration,
+      'GET box/folders': integrations.getBoxFolders,
+      'POST box/folder': integrations.setBoxFolder,
+      'DELETE box/folder': integrations.unlinkBoxFolder,
       'DELETE box/disconnect': integrations.disconnectBox,
-      'GET box/status': integrations.getBоxSyncStatus,
-      'POST box/sync': integrations.syncBоxMirrоr,
-      'POST box/sync/large': integrations.syncBоxLargeFiles,
-      'GET box/manifest': integrations.getBоxManifest,
-      'GET onedrive/connect': integrations.cоnnectОnedrive,
-      'GET onedrive/callback': (request, env) => integrations.callbackОnedrive(request, env),
-      'GET onedrive': integrations.getОnedriveIntegratiоn,
-      'GET onedrive/folders': integrations.getОnedriveFоlders,
-      'POST onedrive/folder': integrations.setОnedriveFоlder,
-      'DELETE onedrive/folder': integrations.unlinkОnedriveFоlder,
+      'GET box/status': integrations.getBoxSyncStatus,
+      'POST box/sync': integrations.syncBoxMirror,
+      'POST box/sync/large': integrations.syncBoxLargeFiles,
+      'GET box/manifest': integrations.getBoxManifest,
+      'GET onedrive/connect': integrations.connectOnedrive,
+      'GET onedrive/callback': (request, env) => integrations.callbackOnedrive(request, env),
+      'GET onedrive': integrations.getOnedriveIntegration,
+      'GET onedrive/folders': integrations.getOnedriveFolders,
+      'POST onedrive/folder': integrations.setOnedriveFolder,
+      'DELETE onedrive/folder': integrations.unlinkOnedriveFolder,
       'DELETE onedrive/disconnect': integrations.disconnectOnedrive,
-      'GET onedrive/status': integrations.getОnedriveSyncStatus,
-      'POST onedrive/sync': integrations.syncОnedriveMirrоr,
-      'POST onedrive/sync/large': integrations.syncОnedriveLargeFiles,
-      'GET onedrive/manifest': integrations.getОnedriveManifest,
+      'GET onedrive/status': integrations.getOnedriveSyncStatus,
+      'POST onedrive/sync': integrations.syncOnedriveMirror,
+      'POST onedrive/sync/large': integrations.syncOnedriveLargeFiles,
+      'GET onedrive/manifest': integrations.getOnedriveManifest,
       // Gmail
       'GET google/gmail/connect': integrations.connectGmail,
       'GET google/gmail/callback': (request, env) => integrations.callbackGmail(request, env),
@@ -2407,7 +2407,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     if (handler) {
       // OAuth connect must run on the callback host so the state-binding cookie reaches the callback.
       if (method === 'GET' && routeKey.endsWith('/connect')) {
-        const hop = integrations.cоnnectOnCallbackHost(request, ensureDriveCache(env));
+        const hop = integrations.connectOnCallbackHost(request, ensureDriveCache(env));
         if (hop) return hop;
       }
       return handler(request, ensureDriveCache(env), auth);
@@ -2617,7 +2617,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
   if (segments[0] === 'mcp-tools' && segments.length === 1 && method === 'GET') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    return mcpTools.listMcpTооls(env, auth.user!.id);
+    return mcpTools.listMcpTools(env, auth.user!.id);
   }
 
   // POST /mcp-tools - Create MCP tool
@@ -2625,14 +2625,14 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     const authError = requireAuth(auth);
     if (authError) return authError;
     const data = await request.json() as Record<string, unknown>;
-    return mcpTools.createMcpTооl(env, auth.user!.id, data);
+    return mcpTools.createMcpTool(env, auth.user!.id, data);
   }
 
   // DELETE /mcp-tools/:id - Delete MCP tool
   if (segments[0] === 'mcp-tools' && segments.length === 2 && method === 'DELETE') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    return mcpTools.deleteMcpTооl(env, auth.user!.id, segments[1]);
+    return mcpTools.deleteMcpTool(env, auth.user!.id, segments[1]);
   }
 
   // ============================================
@@ -2643,7 +2643,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
   if (segments[0] === 'dashboards' && segments.length === 5 && segments[2] === 'items' && segments[4] === 'session' && method === 'POST') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    return sessions.createSessiоn(env, segments[1], segments[3], auth.user!.id, auth.user!.name, preferredRegion, ctx);
+    return sessions.createSession(env, segments[1], segments[3], auth.user!.id, auth.user!.name, preferredRegion, ctx);
   }
 
   // REVISION: agent-link-v1-hub-owner
@@ -2672,36 +2672,36 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
   if (segments[0] === 'dashboards' && segments.length === 4 && segments[2] === 'browser' && segments[3] === 'start' && method === 'POST') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    const roleError = await requireBrоwserControl(env, segments[1], auth.user!.id);
+    const roleError = await requireBrowserControl(env, segments[1], auth.user!.id);
     if (roleError) return roleError;
-    return sessions.startDashbоardBrowser(env, segments[1], auth.user!.id, preferredRegion);
+    return sessions.startDashboardBrowser(env, segments[1], auth.user!.id, preferredRegion);
   }
 
   // POST /dashboards/:id/browser/stop - Stop dashboard browser
   if (segments[0] === 'dashboards' && segments.length === 4 && segments[2] === 'browser' && segments[3] === 'stop' && method === 'POST') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    const roleError = await requireBrоwserControl(env, segments[1], auth.user!.id);
+    const roleError = await requireBrowserControl(env, segments[1], auth.user!.id);
     if (roleError) return roleError;
-    return sessions.stоpDashbоardBrowser(env, segments[1], auth.user!.id, preferredRegion);
+    return sessions.stopDashboardBrowser(env, segments[1], auth.user!.id, preferredRegion);
   }
 
   // GET /dashboards/:id/browser/status - Browser status
   if (segments[0] === 'dashboards' && segments.length === 4 && segments[2] === 'browser' && segments[3] === 'status' && method === 'GET') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    return sessions.getDashbоardBrowserStatus(env, segments[1], auth.user!.id, preferredRegion);
+    return sessions.getDashboardBrowserStatus(env, segments[1], auth.user!.id, preferredRegion);
   }
 
   // POST /dashboards/:id/browser/open - Open URL in browser
   if (segments[0] === 'dashboards' && segments.length === 4 && segments[2] === 'browser' && segments[3] === 'open' && method === 'POST') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    const roleError = await requireBrоwserControl(env, segments[1], auth.user!.id);
+    const roleError = await requireBrowserControl(env, segments[1], auth.user!.id);
     if (roleError) return roleError;
     const data = await request.json() as { url?: string };
     const url = typeof data.url === 'string' ? data.url : '';
-    return sessions.openDashbоardBrowser(env, segments[1], auth.user!.id, url, preferredRegion);
+    return sessions.openDashboardBrowser(env, segments[1], auth.user!.id, url, preferredRegion);
   }
 
   // POST /dashboards/:id/browser/* - Proxy browser control (screenshot, click, type, etc.)
@@ -2724,7 +2724,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
 
     const suffix = segments.slice(3).join('/');
     const path = `/sessions/${sandboxSessionId}/browser/${suffix}`;
-    return prоxySandbоxRequest(request, env, path, sandboxMachineId);
+    return proxySandboxRequest(request, env, path, sandboxMachineId);
   }
 
   // GET /dashboards/:id/browser/* - Proxy browser UI
@@ -2782,7 +2782,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
 
     const upgradeHeader = request.headers.get('Upgrade');
     if (upgradeHeader && upgradeHeader.toLowerCase() === 'websocket') {
-      return prоxySandbоxWebSоcketPath(
+      return proxySandboxWebSocketPath(
         request,
         env,
         path,
@@ -2790,7 +2790,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
       );
     }
 
-    const proxyResponse = await prоxySandbоxRequest(
+    const proxyResponse = await proxySandboxRequest(
       request,
       env,
       path,
@@ -2815,7 +2815,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
   if (segments[0] === 'dashboards' && segments.length === 4 && segments[2] === 'sandbox' && segments[3] === 'status' && method === 'GET') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    return sessions.getDashbоardSandbоxStatus(env, segments[1], auth.user!.id);
+    return sessions.getDashboardSandboxStatus(env, segments[1], auth.user!.id);
   }
 
   // GET /dashboards/:id/metrics - Dashboard-scoped sandbox metrics
@@ -2837,7 +2837,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
       return Response.json({ error: 'E79817: No active sandbox for this dashboard' }, { status: 404 });
     }
 
-    return prоxySandbоxRequest(
+    return proxySandboxRequest(
       request,
       env,
       `/sessions/${sandbox.sandbox_session_id}/metrics`,
@@ -2856,7 +2856,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
   if (segments[0] === 'sessions' && segments.length === 2 && method === 'GET') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    return sessions.getSessiоn(env, segments[1], auth.user!.id);
+    return sessions.getSession(env, segments[1], auth.user!.id);
   }
 
   // WebSocket /sessions/:id/control - Session control channel (proxied)
@@ -2864,7 +2864,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     const authError = requireAuth(auth);
     if (authError) return authError;
 
-    const session = await getSessiоnWithAccess(env, segments[1], auth.user!.id);
+    const session = await getSessionWithAccess(env, segments[1], auth.user!.id);
 
     if (!session) {
       return Response.json({ error: 'E79737: Session not found or no access' }, { status: 404 });
@@ -2873,7 +2873,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
       return Response.json({ error: 'E79738: Only the owner can control the session' }, { status: 403 });
     }
 
-    return prоxySandbоxControlWebSоcket(
+    return proxySandboxControlWebSocket(
       request,
       env,
       session.sandbox_session_id as string,
@@ -2886,7 +2886,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     const authError = requireAuth(auth);
     if (authError) return authError;
     const data = await request.json() as { set?: Record<string, string>; unset?: string[]; applyNow?: boolean };
-    return sessions.updateSessiоnEnv(env, segments[1], auth.user!.id, data);
+    return sessions.updateSessionEnv(env, segments[1], auth.user!.id, data);
   }
 
   // POST /sessions/:id/apply-secrets - Apply stored secrets to session
@@ -2909,14 +2909,14 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     const authError = requireAuth(auth);
     if (authError) return authError;
 
-    const session = await getSessiоnWithAccess(env, segments[1], auth.user!.id);
+    const session = await getSessionWithAccess(env, segments[1], auth.user!.id);
 
     if (!session) {
       console.error(`[files] E79737: sessionId=${segments[1]} userId=${auth.user!.id} — not found in sessions table or user not in dashboard_members`);
       return Response.json({ error: 'E79737: Session not found or no access' }, { status: 404 });
     }
 
-    return prоxySandbоxRequest(
+    return proxySandboxRequest(
       request,
       env,
       `/sessions/${session.sandbox_session_id as string}/files`,
@@ -2929,13 +2929,13 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     const authError = requireAuth(auth);
     if (authError) return authError;
 
-    const session = await getSessiоnWithAccess(env, segments[1], auth.user!.id);
+    const session = await getSessionWithAccess(env, segments[1], auth.user!.id);
 
     if (!session) {
       return Response.json({ error: 'E79737: Session not found or no access' }, { status: 404 });
     }
 
-    return prоxySandbоxRequest(
+    return proxySandboxRequest(
       request,
       env,
       `/sessions/${session.sandbox_session_id as string}/metrics`,
@@ -2948,7 +2948,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     const authError = requireAuth(auth);
     if (authError) return authError;
 
-    const session = await getSessiоnWithAccess(env, segments[1], auth.user!.id);
+    const session = await getSessionWithAccess(env, segments[1], auth.user!.id);
 
     if (!session) {
       return Response.json({ error: 'E79737: Session not found or no access' }, { status: 404 });
@@ -2957,7 +2957,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
       return Response.json({ error: 'E79738: Only the owner can delete files' }, { status: 403 });
     }
 
-    return prоxySandbоxRequest(
+    return proxySandboxRequest(
       request,
       env,
       `/sessions/${session.sandbox_session_id as string}/file`,
@@ -2972,13 +2972,13 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     const authError = requireAuth(auth);
     if (authError) return authError;
 
-    const session = await getSessiоnWithAccess(env, segments[1], auth.user!.id);
+    const session = await getSessionWithAccess(env, segments[1], auth.user!.id);
 
     if (!session) {
       return Response.json({ error: 'E79737: Session not found or no access' }, { status: 404 });
     }
 
-    return prоxySandbоxRequest(
+    return proxySandboxRequest(
       request,
       env,
       `/sessions/${session.sandbox_session_id as string}/file`,
@@ -2993,7 +2993,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     const authError = requireAuth(auth);
     if (authError) return authError;
 
-    const session = await getSessiоnWithAccess(env, segments[1], auth.user!.id);
+    const session = await getSessionWithAccess(env, segments[1], auth.user!.id);
 
     if (!session) {
       return Response.json({ error: 'E79737: Session not found or no access' }, { status: 404 });
@@ -3002,7 +3002,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
       return Response.json({ error: 'E79738: Only the owner can write files' }, { status: 403 });
     }
 
-    return prоxySandbоxRequest(
+    return proxySandboxRequest(
       request,
       env,
       `/sessions/${session.sandbox_session_id as string}/file`,
@@ -3017,7 +3017,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     const authError = requireAuth(auth);
     if (authError) return authError;
 
-    const session = await getSessiоnWithAccess(env, segments[1], auth.user!.id);
+    const session = await getSessionWithAccess(env, segments[1], auth.user!.id);
 
     if (!session) {
       return Response.json({ error: 'E79737: Session not found or no access' }, { status: 404 });
@@ -3026,7 +3026,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
       return Response.json({ error: 'E79738: Only the owner can write files' }, { status: 403 });
     }
 
-    return prоxySandbоxRequest(
+    return proxySandboxRequest(
       request,
       env,
       `/sessions/${session.sandbox_session_id as string}/workspace/import`,
@@ -3108,7 +3108,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
   if (segments[0] === 'sessions' && segments.length === 2 && method === 'DELETE') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    return sessions.stоpSessiоn(env, segments[1], auth.user!.id, ctx);
+    return sessions.stopSession(env, segments[1], auth.user!.id, ctx);
   }
 
   // GET /sessions/:id/background-processes - What a restart would leave running
@@ -3161,7 +3161,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
       return Response.json({ error: 'E79158: Subscription required', code: 'SUBSCRIPTION_REQUIRED' }, { status: 403 });
     }
 
-    const session = await getSessiоnWithAccess(env, segments[1], auth.user!.id);
+    const session = await getSessionWithAccess(env, segments[1], auth.user!.id);
 
     if (!session) {
       console.warn(
@@ -3199,7 +3199,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
       `[pty-ws] proxy start sessionId=${requestedSessionId} ptyId=${requestedPtyId} sandboxSessionId=${session.sandbox_session_id as string} machineId=${session.sandbox_machine_id as string} ownerUserId=${session.owner_user_id as string} authUserId=${auth.user!.id} proxyUserId=${proxyUserId} origin=${wsOrigin} hasSessionCookie=${hasSessionCookie} hasCfAccessCookie=${hasCfAccessCookie} hasCfAccessJwtHeader=${hasCfAccessJwtHeader} upgrade=${upgradeHeader} connection=${connectionHeader}`
     );
 
-    const proxyResponse = await prоxySandbоxWebSоcket(
+    const proxyResponse = await proxySandboxWebSocket(
       request,
       env,
       session.sandbox_session_id as string,
@@ -3285,7 +3285,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     const authError = requireAuth(auth);
     if (authError) return authError;
     const dashboardId = url.searchParams.get('dashboard_id') || undefined;
-    return recipes.listRecipеs(env, auth.user!.id, dashboardId);
+    return recipes.listRecipes(env, auth.user!.id, dashboardId);
   }
 
   // POST /recipes - Create recipe
@@ -3298,14 +3298,14 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
       description?: string;
       steps?: RecipeStep[];
     };
-    return recipes.createRecipе(env, auth.user!.id, data);
+    return recipes.createRecipe(env, auth.user!.id, data);
   }
 
   // GET /recipes/:id - Get recipe
   if (segments[0] === 'recipes' && segments.length === 2 && method === 'GET') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    return recipes.getRecipе(env, segments[1], auth.user!.id);
+    return recipes.getRecipe(env, segments[1], auth.user!.id);
   }
 
   // PUT /recipes/:id - Update recipe
@@ -3331,7 +3331,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
   if (segments[0] === 'recipes' && segments.length === 3 && segments[2] === 'executions' && method === 'GET') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    return recipes.listExecutiоns(env, segments[1], auth.user!.id);
+    return recipes.listExecutions(env, segments[1], auth.user!.id);
   }
 
   // POST /recipes/:id/execute - Start execution
@@ -3339,28 +3339,28 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     const authError = requireAuth(auth);
     if (authError) return authError;
     const data = await request.json().catch(() => ({})) as { context?: Record<string, unknown> };
-    return recipes.startExecutiоn(env, segments[1], auth.user!.id, data.context);
+    return recipes.startExecution(env, segments[1], auth.user!.id, data.context);
   }
 
   // GET /executions/:id - Get execution
   if (segments[0] === 'executions' && segments.length === 2 && method === 'GET') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    return recipes.getExecutiоn(env, segments[1], auth.user!.id);
+    return recipes.getExecution(env, segments[1], auth.user!.id);
   }
 
   // POST /executions/:id/pause - Pause execution
   if (segments[0] === 'executions' && segments.length === 3 && segments[2] === 'pause' && method === 'POST') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    return recipes.pauseExecutiоn(env, segments[1], auth.user!.id);
+    return recipes.pauseExecution(env, segments[1], auth.user!.id);
   }
 
   // POST /executions/:id/resume - Resume execution
   if (segments[0] === 'executions' && segments.length === 3 && segments[2] === 'resume' && method === 'POST') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    return recipes.resumeExecutiоn(env, segments[1], auth.user!.id);
+    return recipes.resumeExecution(env, segments[1], auth.user!.id);
   }
 
   // ============================================
@@ -3399,21 +3399,21 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     const progressBody = await request.clone().json().catch(() => ({})) as { dashboardId?: unknown };
     const authError = await authorizeSandboxForDashboard(request, env, typeof progressBody.dashboardId === 'string' ? progressBody.dashboardId : null);
     if (authError) return authError;
-    return integrations.updateDriveSyncPrоgressInternal(request, env);
+    return integrations.updateDriveSyncProgressInternal(request, env);
   }
 
   // GET /internal/mirror/manifest
   if (segments[0] === 'internal' && segments[1] === 'mirror' && segments[2] === 'manifest' && method === 'GET') {
     const authError = await authorizeSandboxForDashboard(request, env, url.searchParams.get('dashboard_id'));
     if (authError) return authError;
-    return integrations.getMirrоrManifestInternal(request, env);
+    return integrations.getMirrorManifestInternal(request, env);
   }
 
   // GET /internal/mirror/file
   if (segments[0] === 'internal' && segments[1] === 'mirror' && segments[2] === 'file' && method === 'GET') {
     const authError = await authorizeSandboxForDashboard(request, env, url.searchParams.get('dashboard_id'));
     if (authError) return authError;
-    return integrations.getMirrоrFileInternal(request, env);
+    return integrations.getMirrorFileInternal(request, env);
   }
 
   // POST /internal/mirror/sync/progress
@@ -3421,12 +3421,12 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     const progressBody = await request.clone().json().catch(() => ({})) as { dashboardId?: unknown };
     const authError = await authorizeSandboxForDashboard(request, env, typeof progressBody.dashboardId === 'string' ? progressBody.dashboardId : null);
     if (authError) return authError;
-    return integrations.updateMirrоrSyncPrоgressInternal(request, env);
+    return integrations.updateMirrorSyncProgressInternal(request, env);
   }
 
   // POST /internal/browser/open - Notify browser open from sandbox session
   if (segments[0] === 'internal' && segments[1] === 'browser' && segments[2] === 'open' && method === 'POST') {
-    const sbAuth = await authenticatеSandbox(request, env);
+    const sbAuth = await authenticateSandbox(request, env);
     if (sbAuth instanceof Response) return sbAuth;
     const data = await request.json() as {
       sandbox_session_id?: string;
@@ -3440,7 +3440,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
     }
     const url = typeof data.url === 'string' ? data.url : '';
     const ptyId = typeof data.pty_id === 'string' ? data.pty_id : undefined;
-    return sessions.openBrowserFromSandbоxSessionInternal(env, sandboxSessionId, url, ptyId);
+    return sessions.openBrowserFromSandboxSessionInternal(env, sandboxSessionId, url, ptyId);
   }
 
   // POST /internal/sessions/:sessionId/approval-request - Create pending approval (called by sandbox broker)
@@ -3648,7 +3648,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
 
   // POST /internal/sandbox/dashboard-token/refresh - Sandbox swaps a still-valid dashboard token for a fresh one
   if (segments[0] === 'internal' && segments[1] === 'sandbox' && segments[2] === 'dashboard-token' && segments[3] === 'refresh' && segments.length === 4 && method === 'POST') {
-    return refreshSandbоxDashboardToken(request, env);
+    return refreshSandboxDashboardToken(request, env);
   }
 
   // POST /internal/bridge/inbound - Receive message from bridge relay service
@@ -3908,7 +3908,7 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
   if (segments[0] === 'schedules' && segments.length === 2 && method === 'DELETE') {
     const authError = requireAuth(auth);
     if (authError) return authError;
-    return schedules.dеleteSchedule(env, segments[1], auth.user!.id);
+    return schedules.deleteSchedule(env, segments[1], auth.user!.id);
   }
 
   // POST /schedules/:id/enable - Enable schedule
@@ -3941,10 +3941,10 @@ async function handleRequest(request: Request, env: EnvWithBindings, ctx: Pick<E
 
   // POST /internal/schedule-executions/:id/pty-completed - Sandbox callback when PTY finishes
   if (segments[0] === 'internal' && segments[1] === 'schedule-executions' && segments.length === 4 && segments[3] === 'pty-completed' && method === 'POST') {
-    const sbAuth = await authenticatеSandbox(request, env);
+    const sbAuth = await authenticateSandbox(request, env);
     if (sbAuth instanceof Response) return sbAuth;
     if (sbAuth.kind !== 'full') {
-      const scopeError = requireSandboxDashboard(sbAuth, await dashbоardIdForScheduleExecution(env, segments[2]), request);
+      const scopeError = requireSandboxDashboard(sbAuth, await dashboardIdForScheduleExecution(env, segments[2]), request);
       if (scopeError) return scopeError;
     }
     const data = await request.json() as {

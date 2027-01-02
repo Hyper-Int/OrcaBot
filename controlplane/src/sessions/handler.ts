@@ -238,7 +238,7 @@ function parseTerminalConfig(content: unknown): ParsedTerminalConfig {
   }
 }
 
-function fоrmatDashbоardItem(row: Record<string, unknown>): DashboardItem {
+function formatDashboardItem(row: Record<string, unknown>): DashboardItem {
   return {
     id: row.id as string,
     dashboardId: row.dashboard_id as string,
@@ -257,7 +257,7 @@ function fоrmatDashbоardItem(row: Record<string, unknown>): DashboardItem {
   };
 }
 
-async function getDashbоardSandbоx(env: EnvWithDriveCache, dashboardId: string) {
+async function getDashboardSandbox(env: EnvWithDriveCache, dashboardId: string) {
   return env.DB.prepare(`
     SELECT sandbox_session_id, sandbox_machine_id, fly_volume_id, machine_state
     FROM dashboard_sandboxes WHERE dashboard_id = ?
@@ -269,14 +269,14 @@ async function getDashbоardSandbоx(env: EnvWithDriveCache, dashboardId: string
   }>();
 }
 
-async function readAppliеdSecretNames(env: Env, dashboardId: string): Promise<string | null> {
+async function readAppliedSecretNames(env: Env, dashboardId: string): Promise<string | null> {
   const row = await env.DB.prepare(`
     SELECT applied_secret_names FROM dashboard_sandboxes WHERE dashboard_id = ?
   `).bind(dashboardId).first<{ applied_secret_names: string | null }>();
   return row?.applied_secret_names ?? null;
 }
 
-function parsеSecretNames(raw: string | null): string[] {
+function parseSecretNames(raw: string | null): string[] {
   try {
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? parsed.filter((n): n is string => typeof n === 'string') : [];
@@ -296,7 +296,7 @@ function parsеSecretNames(raw: string | null): string[] {
  * set. The write is compare-and-swap so a push landing between read and write
  * is merged too.
  */
-export async function recоrdAppliedSecretNames(
+export async function recordAppliedSecretNames(
   env: Env,
   dashboardId: string,
   sandboxSessionId: string,
@@ -313,11 +313,11 @@ export async function recоrdAppliedSecretNames(
   if (insert.meta.changes) return;
 
   for (let attempt = 0; attempt < 5; attempt++) {
-    const current = await readAppliеdSecretNames(env, dashboardId);
+    const current = await readAppliedSecretNames(env, dashboardId);
     if (current === null) return;
     const next = current === trackedBeforePreApply
       ? names
-      : Array.from(new Set([...parsеSecretNames(current), ...names]));
+      : Array.from(new Set([...parseSecretNames(current), ...names]));
     const nextRaw = JSON.stringify(next);
     if (nextRaw === current) return;
     const update = await env.DB.prepare(`
@@ -361,7 +361,7 @@ export async function mintCurrentSandboxDashboardToken(
  * included), and its pre-apply must still unset every name tracked here. The
  * inserts in ensureDashboardSandboxCreate / provisioning claim a blank row.
  */
-async function retirеDashboardSandbоx(env: EnvWithDriveCache, dashboardId: string): Promise<void> {
+async function retireDashboardSandbox(env: EnvWithDriveCache, dashboardId: string): Promise<void> {
   await snapshotRetiringWorkspace(env, dashboardId);
   await env.DB.prepare(`
     UPDATE dashboard_sandboxes
@@ -377,7 +377,7 @@ async function retirеDashboardSandbоx(env: EnvWithDriveCache, dashboardId: str
 // (best-effort) so the workspace can still be restored for the snapshot retention.
 async function snapshotRetiringWorkspace(env: EnvWithDriveCache, dashboardId: string): Promise<void> {
   if (!flyProvisioningOn(env)) return;
-  const row = await getDashbоardSandbоx(env, dashboardId).catch(() => null);
+  const row = await getDashboardSandbox(env, dashboardId).catch(() => null);
   if (!row?.fly_volume_id) return;
   const fly = new FlyMachinesClient(env.FLY_APP_NAME!, env.FLY_API_TOKEN!);
   try {
@@ -425,7 +425,7 @@ async function recoverSessionOnSameMachine(
   const sandbox = new SandboxClient(env.SANDBOX_URL, env.SANDBOX_INTERNAL_TOKEN, env.SANDBOX_AUTH_SIGNING_KEY);
   let session: { id: string };
   try {
-    session = await sandbox.createSessiоn(dashboardId, mcpToken, machineId);
+    session = await sandbox.createSession(dashboardId, mcpToken, machineId);
   } catch (err) {
     console.warn(`[recoverSession] E79787: machine ${machineId} couldn't start a new session for dashboard ${dashboardId}, reprovisioning: ${err instanceof Error ? err.message : err}`);
     return null;
@@ -436,7 +436,7 @@ async function recoverSessionOnSameMachine(
   `).bind(session.id, dashboardId, staleSessionId, machineId).run();
   if (claimed.meta.changes === 0) {
     try { await sandbox.deleteSession(session.id, machineId); } catch { /* best-effort */ }
-    const winner = await getDashbоardSandbоx(env, dashboardId);
+    const winner = await getDashboardSandbox(env, dashboardId);
     return winner?.sandbox_session_id
       ? { sandboxSessionId: winner.sandbox_session_id, sandboxMachineId: winner.sandbox_machine_id || '' }
       : null;
@@ -481,7 +481,7 @@ async function waitForSandboxServer(env: EnvWithDriveCache, machineId: string, t
   return false;
 }
 
-// A blank row (retirеDashboardSandbоx, or the idle-machine cleanup) is free to
+// A blank row (retireDashboardSandbox, or the idle-machine cleanup) is free to
 // claim; a live one means a concurrent request already provisioned this
 // dashboard, so the insert changes nothing and the caller defers to it.
 const CLAIM_DASHBOARD_SANDBOX = `
@@ -557,7 +557,7 @@ async function getMachineStateCached(fly: FlyMachinesClient, machineId: string):
 const sandboxHealthCache = new Map<string, { healthy: boolean; checkedAt: number }>();
 const SANDBOX_HEALTH_TTL_MS = 8000;
 
-async function getSandbоxHealthCached(env: EnvWithDriveCache, machineId: string): Promise<boolean> {
+async function getSandboxHealthCached(env: EnvWithDriveCache, machineId: string): Promise<boolean> {
   const cached = sandboxHealthCache.get(machineId);
   const now = Date.now();
   if (cached && now - cached.checkedAt < SANDBOX_HEALTH_TTL_MS) return cached.healthy;
@@ -585,7 +585,7 @@ async function getSandbоxHealthCached(env: EnvWithDriveCache, machineId: string
  * would be accessible to agents/users in another dashboard. DO NOT modify
  * this to allow sandbox sharing between dashboards.
  */
-export async function ensureDashbоardSandbоx(
+export async function ensureDashboardSandbox(
   env: EnvWithDriveCache,
   dashboardId: string,
   userId: string,
@@ -604,7 +604,7 @@ export async function ensureDashbоardSandbоx(
   const flyProvisioningEnabled = env.FLY_PROVISIONING_ENABLED === 'true'
     && Boolean(env.FLY_API_TOKEN) && Boolean(env.FLY_APP_NAME);
 
-  const existingSandbox = await getDashbоardSandbоx(env, dashboardId);
+  const existingSandbox = await getDashboardSandbox(env, dashboardId);
 
   // ── Handle existing sandbox ──────────────────────────────────────
   if (existingSandbox?.sandbox_session_id) {
@@ -640,8 +640,8 @@ export async function ensureDashbоardSandbоx(
           } catch (waitErr) {
             if (waitErr instanceof FlyMachineNotFoundError) {
               console.log(`[ensureDashboardSandbox] Machine ${existingSandbox.sandbox_machine_id} disappeared while waiting, clearing for reprovision`);
-              await retirеDashboardSandbоx(env, dashboardId);
-              return ensureDashbоardSandbоxCreate(env, dashboardId, flyProvisioningEnabled, preferredRegion);
+              await retireDashboardSandbox(env, dashboardId);
+              return ensureDashboardSandboxCreate(env, dashboardId, flyProvisioningEnabled, preferredRegion);
             }
             // Otherwise fall through to session validation (may work if machine just came up)
             console.warn(`[ensureDashboardSandbox] waitForState failed for machine ${existingSandbox.sandbox_machine_id}: ${waitErr instanceof Error ? waitErr.message : waitErr}`);
@@ -651,9 +651,9 @@ export async function ensureDashbоardSandbоx(
         if (err instanceof FlyMachineNotFoundError) {
           // Machine was destroyed externally — clear and reprovision below
           console.log(`[ensureDashboardSandbox] Machine ${existingSandbox.sandbox_machine_id} not found, clearing for reprovision`);
-          await retirеDashboardSandbоx(env, dashboardId);
+          await retireDashboardSandbox(env, dashboardId);
           // Fall through to provisioning below
-          return ensureDashbоardSandbоxCreate(env, dashboardId, flyProvisioningEnabled, preferredRegion);
+          return ensureDashboardSandboxCreate(env, dashboardId, flyProvisioningEnabled, preferredRegion);
         }
         // Rate-limited with no cached state to fall back on: this is transient and
         // self-inflicted, NOT a dead machine. Don't mark the VM 'unknown' (which can
@@ -696,11 +696,11 @@ export async function ensureDashbоardSandbоx(
       if (recovered) return recovered;
     }
     console.warn(`[ensureDashboardSandbox] Session ${existingSandbox.sandbox_session_id} on machine ${machineId || '-'}: ${check === 'gone' ? 'gone (404)' : 'unreachable'}, clearing for reprovision`);
-    await retirеDashboardSandbоx(env, dashboardId);
+    await retireDashboardSandbox(env, dashboardId);
   }
 
   // ── Create new sandbox ───────────────────────────────────────────
-  return ensureDashbоardSandbоxCreate(env, dashboardId, flyProvisioningEnabled, preferredRegion);
+  return ensureDashboardSandboxCreate(env, dashboardId, flyProvisioningEnabled, preferredRegion);
 }
 
 /**
@@ -708,7 +708,7 @@ export async function ensureDashbоardSandbоx(
  * When Fly provisioning is enabled, creates a dedicated machine + volume.
  * Otherwise, uses the shared SANDBOX_URL (legacy behavior).
  */
-async function ensureDashbоardSandbоxCreate(
+async function ensureDashboardSandboxCreate(
   env: EnvWithDriveCache,
   dashboardId: string,
   flyProvisioningEnabled: boolean,
@@ -716,7 +716,7 @@ async function ensureDashbоardSandbоxCreate(
 ): Promise<{ sandboxSessionId: string; sandboxMachineId: string }> {
   const sandbox = new SandboxClient(env.SANDBOX_URL, env.SANDBOX_INTERNAL_TOKEN, env.SANDBOX_AUTH_SIGNING_KEY);
   const now = new Date().toISOString();
-  // Bound to the row this claim writes (created_at = now): see refreshSandbоxDashboardToken.
+  // Bound to the row this claim writes (created_at = now): see refreshSandboxDashboardToken.
   const mcpToken = await createDashboardToken(dashboardId, tokenSigningSecret(env), undefined, sandboxGeneration(now));
 
   if (flyProvisioningEnabled) {
@@ -735,7 +735,7 @@ async function ensureDashbоardSandbоxCreate(
   const retryDeadline = Date.now() + 30_000;
   while (Date.now() < retryDeadline) {
     try {
-      sandboxSession = await sandbox.createSessiоn(dashboardId, mcpToken);
+      sandboxSession = await sandbox.createSession(dashboardId, mcpToken);
       break;
     } catch (createErr) {
       lastCreateErr = createErr;
@@ -761,7 +761,7 @@ async function ensureDashbоardSandbоxCreate(
   `).bind(dashboardId, sandboxSession.id, sandboxSession.machineId || '', now).run();
 
   if (insertResult.meta.changes === 0) {
-    const reused = await getDashbоardSandbоx(env, dashboardId);
+    const reused = await getDashboardSandbox(env, dashboardId);
     if (reused?.sandbox_session_id) {
       if (reused.sandbox_session_id !== sandboxSession.id) {
         await sandbox.deleteSession(sandboxSession.id, sandboxSession.machineId);
@@ -801,13 +801,13 @@ export async function preProvisionDashboardSandbox(
   if (!flyProvisioningEnabled) return;
 
   // Skip if sandbox already exists (e.g. reprovision after template copy)
-  const existing = await getDashbоardSandbоx(env, dashboardId);
+  const existing = await getDashboardSandbox(env, dashboardId);
   if (existing?.sandbox_session_id) return;
 
   const fly = new FlyMachinesClient(env.FLY_APP_NAME!, env.FLY_API_TOKEN!);
   const sandbox = new SandboxClient(env.SANDBOX_URL, env.SANDBOX_INTERNAL_TOKEN, env.SANDBOX_AUTH_SIGNING_KEY);
   const now = new Date().toISOString();
-  // Bound to the row this claim writes (created_at = now): see refreshSandbоxDashboardToken.
+  // Bound to the row this claim writes (created_at = now): see refreshSandboxDashboardToken.
   const mcpToken = await createDashboardToken(dashboardId, tokenSigningSecret(env), undefined, sandboxGeneration(now));
 
   const result = await claimWarmMachine(
@@ -896,7 +896,7 @@ async function claimWarmMachine(
     // machine restart right when the user claims it.
 
     // Create sandbox session pinned to this machine
-    const sandboxSession = await sandbox.createSessiоn(dashboardId, mcpToken, machineId);
+    const sandboxSession = await sandbox.createSession(dashboardId, mcpToken, machineId);
 
     // Clean up lost+found (ext4 creates this on new volumes)
     try {
@@ -918,7 +918,7 @@ async function claimWarmMachine(
     `).bind(dashboardId, sandboxSession.id, machineId, volumeId, now).run();
 
     if (insertResult.meta.changes === 0) {
-      const winner = await getDashbоardSandbоx(env, dashboardId);
+      const winner = await getDashboardSandbox(env, dashboardId);
       await cleanupFlyResources(fly, machineId, volumeId, sandbox, sandboxSession.id);
       if (winner?.sandbox_session_id) {
         return {
@@ -1013,7 +1013,7 @@ async function coldProvisionMachine(
     let sandboxSession!: { id: string; machineId?: string };
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        sandboxSession = await sandbox.createSessiоn(dashboardId, mcpToken, machineId);
+        sandboxSession = await sandbox.createSession(dashboardId, mcpToken, machineId);
         break;
       } catch (sessionErr) {
         if (attempt === 2) throw sessionErr;
@@ -1051,7 +1051,7 @@ async function coldProvisionMachine(
 
     // Handle race condition: another request won the insert
     if (insertResult.meta.changes === 0) {
-      const winner = await getDashbоardSandbоx(env, dashboardId);
+      const winner = await getDashboardSandbox(env, dashboardId);
       await cleanupFlyResources(fly, machineId, volumeId, sandbox, sandboxSession.id);
       if (winner?.sandbox_session_id) {
         return {
@@ -1157,7 +1157,7 @@ async function purgeR2Prefix(bucket: R2Bucket, prefix: string): Promise<number> 
  * signal it. Falls back to (and always includes) the known list, so this still
  * works if delimited listing returns nothing.
  */
-async function discоverMirrorPrоviders(bucket: R2Bucket): Promise<string[]> {
+async function discoverMirrorProviders(bucket: R2Bucket): Promise<string[]> {
   const providers = new Set<string>(MIRROR_PROVIDERS);
   try {
     const listed = await bucket.list({ prefix: 'mirror/', delimiter: '/' });
@@ -1190,13 +1190,13 @@ async function discоverMirrorPrоviders(bucket: R2Bucket): Promise<string[]> {
  *
  * Callers: the dev clear-workspace endpoint, and deleteDashboard.
  */
-export async function purgeDashbоardStorage(
+export async function purgeDashboardStorage(
   env: EnvWithDriveCache,
   dashboardId: string
 ): Promise<void> {
   const bucket = env.DRIVE_CACHE;
   const prefixes = [`workspace/${dashboardId}/`, `drive/${dashboardId}/`];
-  for (const provider of await discоverMirrorPrоviders(bucket)) {
+  for (const provider of await discoverMirrorProviders(bucket)) {
     prefixes.push(`mirror/${provider}/${dashboardId}/`);
   }
 
@@ -1240,7 +1240,7 @@ export async function clearWorkspaceDev(
     return Response.json({ error: 'E79792: Not found or no access' }, { status: 404 });
   }
 
-  await purgeDashbоardStorage(env, data.dashboardId);
+  await purgeDashboardStorage(env, data.dashboardId);
 
   const now = new Date().toISOString();
   await env.DB.prepare(`
@@ -1551,7 +1551,7 @@ async function isExistingSessionReusable(
 // waiters fall through to the impl's reuse check and return the existing session.
 const sessionCreateGates = new Map<string, Promise<void>>();
 
-export async function createSessiоn(
+export async function createSession(
   env: EnvWithDriveCache,
   dashboardId: string,
   itemId: string,
@@ -1573,14 +1573,14 @@ export async function createSessiоn(
   }
 }
 
-function isUnrеachableSandbox(err: unknown): boolean {
+function isUnreachableSandbox(err: unknown): boolean {
   return err instanceof Error &&
     (err.name === 'AbortError' || err.message.includes('The operation was aborted'));
 }
 
 // Definitively gone (404) or completely unreachable (timeout/abort): reprovision.
-function isStalеOrUnreachableSandbox(err: unknown): boolean {
-  return (err instanceof Error && err.message.includes('404')) || isUnrеachableSandbox(err);
+function isStaleOrUnreachableSandbox(err: unknown): boolean {
+  return (err instanceof Error && err.message.includes('404')) || isUnreachableSandbox(err);
 }
 
 async function createSessionImpl(
@@ -1690,14 +1690,14 @@ async function createSessionImpl(
     // one. `workingDir` here is only the terminal's own relative sub-path (if any).
     let appliedSecretNames: string[] = [];
     // The tracked names as they were before the latest pre-apply read them; see
-    // recоrdAppliedSecretNames for why the final write compares against this.
+    // recordAppliedSecretNames for why the final write compares against this.
     let trackedBeforePreApply: string | null = null;
 
     const applyDashboardSecretsBeforePtyStart = async (
       sandboxSessionId: string,
       sandboxMachineId: string
     ): Promise<string[]> => {
-      trackedBeforePreApply = await readAppliеdSecretNames(env, dashboardId);
+      trackedBeforePreApply = await readAppliedSecretNames(env, dashboardId);
       const { applyDashboardOwnerSecrets } = await import('../secrets/handler');
       return applyDashboardOwnerSecrets(env, sandbox, dashboardId, sandboxSessionId, sandboxMachineId);
     };
@@ -1708,7 +1708,7 @@ async function createSessionImpl(
     // Perf: this is the "first connect to sandbox" cost (warm-pool claim is fast,
     // cold provision is slow). Logged so we can attribute terminal startup latency.
     const ensureStart = Date.now();
-    const sandboxResult = await ensureDashbоardSandbоx(env, dashboardId, userId, preferredRegion);
+    const sandboxResult = await ensureDashboardSandbox(env, dashboardId, userId, preferredRegion);
     console.log(`[perf][createSession] ensureDashboardSandbox=${Date.now() - ensureStart}ms dashboard=${dashboardId}`);
     if (sandboxResult instanceof Response) {
       // Access denied or other error — clean up the creating session record
@@ -1719,14 +1719,14 @@ async function createSessionImpl(
 
     // Apply dashboard secrets before PTY start so agent apps inherit env at launch.
     // A stale (404) or unreachable sandbox is not a cleanup failure: skip straight
-    // to the reprovision path below. Its tracking is kept (retirеDashboardSandbоx),
+    // to the reprovision path below. Its tracking is kept (retireDashboardSandbox),
     // so the replacement session's own pre-apply — which still fails closed —
     // unsets those names in the workspace it may reuse.
     let sandboxGoneErr: Error | null = null;
     try {
       appliedSecretNames = await applyDashboardSecretsBeforePtyStart(sandboxSessionId, sandboxMachineId);
     } catch (err) {
-      if (!isStalеOrUnreachableSandbox(err)) {
+      if (!isStaleOrUnreachableSandbox(err)) {
         console.error('[createSession] Failed to pre-apply secrets before PTY start:', err);
         // Fail closed: never launch with legacy secrets or discard their tracking.
         throw err;
@@ -1784,10 +1784,10 @@ async function createSessionImpl(
       // If the sandbox timed out, the Fly machine is effectively gone — retrying the same
       // machine won't help. Reprovision to get a working sandbox.
       // Other errors (502, 409 Fly-Replay) may be transient — let them propagate.
-      if (!isStalеOrUnreachableSandbox(err)) {
+      if (!isStaleOrUnreachableSandbox(err)) {
         throw err;
       }
-      const isUnreachable = isUnrеachableSandbox(err);
+      const isUnreachable = isUnreachableSandbox(err);
 
       // Stale/unreachable session — clear it and create a fresh sandbox
       // REVISION: sessions-v36-recover-on-same-vm
@@ -1801,9 +1801,9 @@ async function createSessionImpl(
         freshResult = recovered;
       } else {
         console.log(`[createSession] Sandbox ${isUnreachable ? 'unreachable (timeout)' : 'stale (404)'} for session ${sandboxSessionId}, reprovisioning`);
-        await retirеDashboardSandbоx(env, dashboardId);
+        await retireDashboardSandbox(env, dashboardId);
         // Create fresh sandbox session (uses Fly provisioning if enabled)
-        freshResult = await ensureDashbоardSandbоxCreate(env, dashboardId, flyProvisioningOn(env), preferredRegion);
+        freshResult = await ensureDashboardSandboxCreate(env, dashboardId, flyProvisioningOn(env), preferredRegion);
       }
       sandboxSessionId = freshResult.sandboxSessionId;
       sandboxMachineId = freshResult.sandboxMachineId;
@@ -1990,7 +1990,7 @@ async function createSessionImpl(
     }
 
     // Track applied secret names for deletion tracking.
-    await recоrdAppliedSecretNames(
+    await recordAppliedSecretNames(
       env, dashboardId, sandboxSessionId, sandboxMachineId || '', appliedSecretNames, trackedBeforePreApply, now);
 
     const session: Session = {
@@ -2104,13 +2104,13 @@ async function createSessionImpl(
   }
 }
 
-export async function startDashbоardBrowser(
+export async function startDashboardBrowser(
   env: EnvWithDriveCache,
   dashboardId: string,
   userId: string,
   preferredRegion?: string
 ): Promise<Response> {
-  const sandboxInfo = await ensureDashbоardSandbоx(env, dashboardId, userId, preferredRegion);
+  const sandboxInfo = await ensureDashboardSandbox(env, dashboardId, userId, preferredRegion);
   if (sandboxInfo instanceof Response) {
     return sandboxInfo;
   }
@@ -2157,13 +2157,13 @@ export async function startDashbоardBrowser(
   return Response.json({ status: 'starting' });
 }
 
-export async function stоpDashbоardBrowser(
+export async function stopDashboardBrowser(
   env: EnvWithDriveCache,
   dashboardId: string,
   userId: string,
   preferredRegion?: string
 ): Promise<Response> {
-  const sandboxInfo = await ensureDashbоardSandbоx(env, dashboardId, userId, preferredRegion);
+  const sandboxInfo = await ensureDashboardSandbox(env, dashboardId, userId, preferredRegion);
   if (sandboxInfo instanceof Response) {
     return sandboxInfo;
   }
@@ -2185,7 +2185,7 @@ export async function stоpDashbоardBrowser(
 //   asleep   (red)    — stopped/suspended, or no VM provisioned yet
 //   unknown  (orange) — couldn't determine (transient Fly error / provisioning off)
 // Uses getMachineStateCached so polling doesn't hammer the Fly API (anti-429).
-export async function getDashbоardSandbоxStatus(
+export async function getDashboardSandboxStatus(
   env: EnvWithDriveCache,
   dashboardId: string,
   userId: string,
@@ -2197,7 +2197,7 @@ export async function getDashbоardSandbоxStatus(
     return Response.json({ error: 'E79201: Not found or no access' }, { status: 404 });
   }
 
-  const sandbox = await getDashbоardSandbоx(env, dashboardId);
+  const sandbox = await getDashboardSandbox(env, dashboardId);
   // "No sandbox yet" keys on the SESSION id, not the machine id: on desktop the local
   // VM has no Fly machine, so sandbox_machine_id is empty even when the VM is up. Using
   // machine id here made a healthy desktop sandbox show red "Sandbox asleep".
@@ -2243,7 +2243,7 @@ export async function getDashbоardSandbоxStatus(
   // Machine running at the Fly level — but only call it "ready" (green) once the
   // sandbox server actually answers /health. Started-but-not-yet-serving = orange.
   if (flyState === 'started') {
-    const healthy = await getSandbоxHealthCached(env, sandbox.sandbox_machine_id);
+    const healthy = await getSandboxHealthCached(env, sandbox.sandbox_machine_id);
     return Response.json({
       state: healthy ? 'ready' : 'starting',
       flyState,
@@ -2268,13 +2268,13 @@ export async function getDashbоardSandbоxStatus(
   return Response.json({ state, flyState, machineId: sandbox.sandbox_machine_id });
 }
 
-export async function getDashbоardBrowserStatus(
+export async function getDashboardBrowserStatus(
   env: EnvWithDriveCache,
   dashboardId: string,
   userId: string,
   preferredRegion?: string
 ): Promise<Response> {
-  const sandboxInfo = await ensureDashbоardSandbоx(env, dashboardId, userId, preferredRegion);
+  const sandboxInfo = await ensureDashboardSandbox(env, dashboardId, userId, preferredRegion);
   if (sandboxInfo instanceof Response) {
     return sandboxInfo;
   }
@@ -2293,14 +2293,14 @@ export async function getDashbоardBrowserStatus(
   return response;
 }
 
-export async function openDashbоardBrowser(
+export async function openDashboardBrowser(
   env: EnvWithDriveCache,
   dashboardId: string,
   userId: string,
   url: string,
   preferredRegion?: string
 ): Promise<Response> {
-  const sandboxInfo = await ensureDashbоardSandbоx(env, dashboardId, userId, preferredRegion);
+  const sandboxInfo = await ensureDashboardSandbox(env, dashboardId, userId, preferredRegion);
   if (sandboxInfo instanceof Response) {
     return sandboxInfo;
   }
@@ -2338,7 +2338,7 @@ export async function openDashbоardBrowser(
   return new Response(null, { status: 204 });
 }
 
-export async function openBrowserFromSandbоxSessionInternal(
+export async function openBrowserFromSandboxSessionInternal(
   env: EnvWithDriveCache,
   sandboxSessionId: string,
   url: string,
@@ -2447,7 +2447,7 @@ export async function openBrowserFromSandbоxSessionInternal(
     SELECT * FROM dashboard_items WHERE id = ?
   `).bind(browserItemId).first();
 
-  const formattedItem = savedItem ? fоrmatDashbоardItem(savedItem) : null;
+  const formattedItem = savedItem ? formatDashboardItem(savedItem) : null;
 
   // Create edge from terminal to browser (right-out -> left-in) if this is a new browser
   let formattedEdge: {
@@ -2527,7 +2527,7 @@ export async function openBrowserFromSandbоxSessionInternal(
 }
 
 // Get session for an item
-export async function getSessiоn(
+export async function getSession(
   env: EnvWithDriveCache,
   sessionId: string,
   userId: string
@@ -2560,7 +2560,7 @@ export async function getSessiоn(
   });
 }
 
-export async function updateSessiоnEnv(
+export async function updateSessionEnv(
   env: EnvWithDriveCache,
   sessionId: string,
   userId: string,
@@ -2609,7 +2609,7 @@ export async function updateSessiоnEnv(
 }
 
 // Stop a session
-export async function stоpSessiоn(
+export async function stopSession(
   env: EnvWithDriveCache,
   sessionId: string,
   userId: string,
@@ -2724,7 +2724,7 @@ export async function sandboxKeepalive(
     return Response.json({ error: 'E79750: Not found or no access' }, { status: 404 });
   }
 
-  const sandboxInfo = await getDashbоardSandbоx(env, dashboardId);
+  const sandboxInfo = await getDashboardSandbox(env, dashboardId);
   if (!sandboxInfo?.sandbox_session_id) {
     return Response.json({ error: 'E79751: No sandbox for this dashboard' }, { status: 404 });
   }

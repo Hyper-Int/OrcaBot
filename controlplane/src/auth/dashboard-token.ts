@@ -26,7 +26,7 @@ export interface DashboardTokenClaims {
   iat: number; // Unix timestamp
   // The sandbox the token was minted for: its dashboard_sandboxes.created_at
   // (ms). Carried through refreshes so a token outlives its VM only until the
-  // VM is retired or replaced (see refreshSandbоxDashboardToken).
+  // VM is retired or replaced (see refreshSandboxDashboardToken).
   sbx_gen?: number;
 }
 

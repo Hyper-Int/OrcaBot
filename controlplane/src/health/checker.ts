@@ -27,7 +27,7 @@ export interface HealthStatus {
 /**
  * Check sandbox health and store result in D1
  */
-export async function checkAndCacheSandbоxHealth(env: Env): Promise<void> {
+export async function checkAndCacheSandboxHealth(env: Env): Promise<void> {
   const sandbox = new SandboxClient(env.SANDBOX_URL, env.SANDBOX_INTERNAL_TOKEN, env.SANDBOX_AUTH_SIGNING_KEY);
   const now = new Date().toISOString();
 

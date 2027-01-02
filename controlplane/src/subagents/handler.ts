@@ -7,7 +7,7 @@ import type { Env, UserSubagent } from '../types';
  * Safely parse JSON with a fallback value.
  * Prevents crashes from corrupted database entries.
  */
-function safеJsonParse<T>(json: string | null | undefined, fallback: T): T {
+function safeJsonParse<T>(json: string | null | undefined, fallback: T): T {
   if (!json) return fallback;
   try {
     return JSON.parse(json) as T;
@@ -24,7 +24,7 @@ function formatSubagent(row: Record<string, unknown>): UserSubagent {
     name: row.name as string,
     description: (row.description as string) || '',
     prompt: (row.prompt as string) || '',
-    tools: safеJsonParse<string[]>((row.tools as string) || '[]', []),
+    tools: safeJsonParse<string[]>((row.tools as string) || '[]', []),
     source: (row.source as string) || 'custom',
     createdAt: row.created_at as string,
     updatedAt: row.updated_at as string,

@@ -20,7 +20,7 @@ console.log(`[executor] REVISION: ${MODULE_REVISION} loaded at ${new Date().toIS
 
 import type { Env, Schedule, ScheduleExecution, ScheduleExecutionTerminal } from '../types';
 import type { EnvWithDriveCache } from '../storage/drive-cache';
-import { ensureDashbоardSandbоx, mintCurrentSandboxDashboardToken } from '../sessions/handler';
+import { ensureDashboardSandbox, mintCurrentSandboxDashboardToken } from '../sessions/handler';
 import { SandboxClient } from '../sandbox/client';
 import { createPtyToken, tokenSigningSecret } from '../auth/pty-token';
 import { createTaskInternal, updateTaskStatusInternal } from '../agent-state/handler';
@@ -144,7 +144,7 @@ export async function executeScheduleByEdges(
   }
 
   const envWithCache = env as EnvWithDriveCache;
-  const sandboxResult = await ensureDashbоardSandbоx(envWithCache, dashboardId, effectiveUserId);
+  const sandboxResult = await ensureDashboardSandbox(envWithCache, dashboardId, effectiveUserId);
 
   if (sandboxResult instanceof Response) {
     await markExecutionFailed(env, executionId, 'Failed to ensure sandbox');

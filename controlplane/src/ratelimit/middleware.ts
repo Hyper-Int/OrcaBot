@@ -108,7 +108,7 @@ export async function checkRateLimitUser(
 /**
  * Rate limit by a custom key (e.g., for specific endpoints)
  */
-export async function checkRatеLimitByKey(
+export async function checkRateLimitByKey(
   key: string,
   env: Env
 ): Promise<RateLimitResult> {

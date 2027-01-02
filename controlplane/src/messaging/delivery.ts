@@ -9,7 +9,7 @@ console.log(`[messaging-delivery] REVISION: ${MODULE_REVISION} loaded at ${new D
  * Message Delivery Module
  *
  * Delivers buffered inbound messages to sandbox PTYs, note blocks, and prompt blocks.
- * If the sandbox VM is sleeping, wakes it first using ensureDashbоardSandbоx().
+ * If the sandbox VM is sleeping, wakes it first using ensureDashboardSandbox().
  *
  * Flow:
  * 1. Check for connected targets (terminals, notes, prompts)
@@ -23,7 +23,7 @@ console.log(`[messaging-delivery] REVISION: ${MODULE_REVISION} loaded at ${new D
 
 import type { Env, MessagingPolicy } from '../types';
 import type { EnvWithDriveCache } from '../storage/drive-cache';
-import { ensureDashbоardSandbоx } from '../sessions/handler';
+import { ensureDashboardSandbox } from '../sessions/handler';
 import { SandboxClient } from '../sandbox/client';
 import { createPtyToken, tokenSigningSecret } from '../auth/pty-token';
 import { channelMatchesFilter } from './webhook-handler';
@@ -155,7 +155,7 @@ export async function deliverOrWakeAndDrain(
   if (connectedTerminals.results?.length) {
     // Ensure sandbox is running (wakes VM if sleeping)
     const envWithCache = env as EnvWithDriveCache;
-    const sandboxResult = await ensureDashbоardSandbоx(envWithCache, dashboardId, effectiveUserId);
+    const sandboxResult = await ensureDashboardSandbox(envWithCache, dashboardId, effectiveUserId);
 
     if (sandboxResult instanceof Response) {
       console.error(`[delivery] Failed to ensure sandbox for dashboard ${dashboardId}`);

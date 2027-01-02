@@ -423,7 +423,7 @@ const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
  * Only between loopback aliases of the same port: a remote host's session
  * cookie wouldn't follow, and an open redirect isn't wanted.
  */
-export function cоnnectOnCallbackHost(request: Request, env: EnvWithDriveCache): Response | null {
+export function connectOnCallbackHost(request: Request, env: EnvWithDriveCache): Response | null {
   if (!env.OAUTH_REDIRECT_BASE) return null; // callback uses the request's own origin
   let base: URL;
   try {
@@ -459,7 +459,7 @@ function oauthRedirect(request: Request, location: string, state: string, bindin
  */
 type StateCaller = { request: Request } | { userId: string };
 
-async function statеBoundToCaller(
+async function stateBoundToCaller(
   env: EnvWithDriveCache,
   state: string,
   bindingHash: unknown,
@@ -503,7 +503,7 @@ async function getState(env: EnvWithDriveCache, state: string, provider: string,
   }
 
   const { binding_hash: bindingHash, ...rest } = metadata;
-  if (!(await statеBoundToCaller(env, state, bindingHash, record.userId, caller))) {
+  if (!(await stateBoundToCaller(env, state, bindingHash, record.userId, caller))) {
     console.warn(`[oauth-state] REJECT provider=${provider}: callback not from the browser or user that started the flow`);
     return null;
   }
@@ -518,7 +518,7 @@ async function deleteState(env: EnvWithDriveCache, state: string) {
   `).bind(state).run();
 }
 
-async function consumеState(env: EnvWithDriveCache, state: string, provider: string, caller: StateCaller) {
+async function consumeState(env: EnvWithDriveCache, state: string, provider: string, caller: StateCaller) {
   const record = await getState(env, state, provider, caller);
   if (!record) {
     return null;
@@ -543,7 +543,7 @@ function usePublicClient(env: EnvWithDriveCache): boolean {
 
 /**
  * On the public-client path, generate a PKCE verifier, stash it in `metadata`
- * (so the callback can read it back via consumеState), and return the S256
+ * (so the callback can read it back via consumeState), and return the S256
  * challenge to place on the auth URL. Returns null on the confidential path.
  * Mutates `metadata` — call before createState so the verifier is persisted.
  */
@@ -1283,7 +1283,7 @@ function renderProviderAuthCompletePage(
   );
 }
 
-export async function cоnnectGооgleDrive(
+export async function connectGoogleDrive(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -1326,7 +1326,7 @@ export async function cоnnectGооgleDrive(
   return oauthRedirect(request, authUrl.toString(), state, oauthBinding);
 }
 
-export async function callbackGооgleDrive(
+export async function callbackGoogleDrive(
   request: Request,
   env: EnvWithDriveCache
 ): Promise<Response> {
@@ -1341,7 +1341,7 @@ export async function callbackGооgleDrive(
     return renderErrorPage('Missing authorization code.');
   }
 
-  const stateData = await consumеState(env, state, 'google_drive', { request });
+  const stateData = await consumeState(env, state, 'google_drive', { request });
   if (!stateData) {
     return renderErrorPage('Invalid or expired state.');
   }
@@ -1428,7 +1428,7 @@ export async function callbackGооgleDrive(
   return renderDrivePickerPage(tokenData.access_token, env.GOOGLE_API_KEY, frontendUrl, dashboardId);
 }
 
-export async function setGооgleDriveFоlder(
+export async function setGoogleDriveFolder(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -1528,7 +1528,7 @@ export async function setGооgleDriveFоlder(
 // GitHub mirror
 // ============================================
 
-export async function getGithubIntegratiоn(
+export async function getGithubIntegration(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -1580,7 +1580,7 @@ export async function getGithubIntegratiоn(
   });
 }
 
-export async function getGithubRepоs(
+export async function getGithubRepos(
   _request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -1616,7 +1616,7 @@ export async function getGithubRepоs(
   }
 }
 
-export async function setGithubRepо(
+export async function setGithubRepo(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -1709,7 +1709,7 @@ export async function setGithubRepо(
   }
 }
 
-export async function unlinkGithubRepо(
+export async function unlinkGithubRepo(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -1937,7 +1937,7 @@ export async function getGithubRepoHistory(
   });
 }
 
-export async function syncGithubMirrоr(
+export async function syncGithubMirror(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -2338,7 +2338,7 @@ async function getBoxAccessToken(env: EnvWithDriveCache, userId: string): Promis
   return record.access_token;
 }
 
-export async function getBоxIntegratiоn(
+export async function getBoxIntegration(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -2382,7 +2382,7 @@ export async function getBоxIntegratiоn(
   });
 }
 
-export async function getBоxFоlders(
+export async function getBoxFolders(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -2407,7 +2407,7 @@ export async function getBоxFоlders(
   }
 }
 
-export async function setBоxFоlder(
+export async function setBoxFolder(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -2455,7 +2455,7 @@ export async function setBоxFоlder(
   return Response.json({ ok: true });
 }
 
-export async function unlinkBоxFоlder(
+export async function unlinkBoxFolder(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -2548,7 +2548,7 @@ async function updateBoxMirrorWorkspaceProgress(
   `).bind(workspaceSyncedFiles, workspaceSyncedBytes, dashboardId).run();
 }
 
-export async function getBоxSyncStatus(
+export async function getBoxSyncStatus(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -2600,7 +2600,7 @@ export async function getBоxSyncStatus(
   });
 }
 
-export async function syncBоxMirrоr(
+export async function syncBoxMirror(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -2774,7 +2774,7 @@ async function runBoxSync(env: EnvWithDriveCache, userId: string, dashboardId: s
   }
 }
 
-export async function syncBоxLargeFiles(
+export async function syncBoxLargeFiles(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -2885,7 +2885,7 @@ export async function syncBоxLargeFiles(
   return Response.json({ ok: true });
 }
 
-export async function getBоxManifest(
+export async function getBoxManifest(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -2941,7 +2941,7 @@ async function getOnedriveAccessToken(env: EnvWithDriveCache, userId: string): P
   return record.access_token;
 }
 
-export async function getОnedriveIntegratiоn(
+export async function getOnedriveIntegration(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -2985,7 +2985,7 @@ export async function getОnedriveIntegratiоn(
   });
 }
 
-export async function getОnedriveFоlders(
+export async function getOnedriveFolders(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -3010,7 +3010,7 @@ export async function getОnedriveFоlders(
   }
 }
 
-export async function setОnedriveFоlder(
+export async function setOnedriveFolder(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -3058,7 +3058,7 @@ export async function setОnedriveFоlder(
   return Response.json({ ok: true });
 }
 
-export async function unlinkОnedriveFоlder(
+export async function unlinkOnedriveFolder(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -3151,7 +3151,7 @@ async function updateOnedriveMirrorWorkspaceProgress(
   `).bind(workspaceSyncedFiles, workspaceSyncedBytes, dashboardId).run();
 }
 
-export async function getОnedriveSyncStatus(
+export async function getOnedriveSyncStatus(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -3203,7 +3203,7 @@ export async function getОnedriveSyncStatus(
   });
 }
 
-export async function syncОnedriveMirrоr(
+export async function syncOnedriveMirror(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -3377,7 +3377,7 @@ async function runOnedriveSync(env: EnvWithDriveCache, userId: string, dashboard
   }
 }
 
-export async function syncОnedriveLargeFiles(
+export async function syncOnedriveLargeFiles(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -3488,7 +3488,7 @@ export async function syncОnedriveLargeFiles(
   return Response.json({ ok: true });
 }
 
-export async function getОnedriveManifest(
+export async function getOnedriveManifest(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -3528,7 +3528,7 @@ export async function getОnedriveManifest(
   });
 }
 
-export async function getGооgleDriveIntegratiоn(
+export async function getGoogleDriveIntegration(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -3575,7 +3575,7 @@ export async function getGооgleDriveIntegratiоn(
   });
 }
 
-export async function unlinkGооgleDriveFоlder(
+export async function unlinkGoogleDriveFolder(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -3788,7 +3788,7 @@ async function cleanupSandboxMirror(
   }
 }
 
-export async function getGооgleDriveSyncStatus(
+export async function getGoogleDriveSyncStatus(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -3840,7 +3840,7 @@ export async function getGооgleDriveSyncStatus(
   });
 }
 
-export async function syncGооgleDriveMirrоr(
+export async function syncGoogleDriveMirror(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -4033,7 +4033,7 @@ async function runDriveSync(env: EnvWithDriveCache, userId: string, dashboardId:
   }
 }
 
-export async function syncGооgleDriveLargeFiles(
+export async function syncGoogleDriveLargeFiles(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -4167,7 +4167,7 @@ export async function getDriveManifestInternal(
   });
 }
 
-export async function getGооgleDriveManifest(
+export async function getGoogleDriveManifest(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -4519,7 +4519,7 @@ export async function getDriveFileInternal(
   return new Response(object.body, { headers });
 }
 
-export async function updateDriveSyncPrоgressInternal(
+export async function updateDriveSyncProgressInternal(
   request: Request,
   env: EnvWithDriveCache
 ): Promise<Response> {
@@ -4559,7 +4559,7 @@ export async function updateDriveSyncPrоgressInternal(
   return Response.json({ ok: true });
 }
 
-export async function getMirrоrManifestInternal(
+export async function getMirrorManifestInternal(
   request: Request,
   env: EnvWithDriveCache
 ): Promise<Response> {
@@ -4585,7 +4585,7 @@ export async function getMirrоrManifestInternal(
   });
 }
 
-export async function getMirrоrFileInternal(
+export async function getMirrorFileInternal(
   request: Request,
   env: EnvWithDriveCache
 ): Promise<Response> {
@@ -4611,7 +4611,7 @@ export async function getMirrоrFileInternal(
   return new Response(object.body, { headers });
 }
 
-export async function updateMirrоrSyncPrоgressInternal(
+export async function updateMirrorSyncProgressInternal(
   request: Request,
   env: EnvWithDriveCache
 ): Promise<Response> {
@@ -4648,7 +4648,7 @@ export async function updateMirrоrSyncPrоgressInternal(
   return Response.json({ ok: true });
 }
 
-export async function renderGооgleDrivePicker(
+export async function renderGoogleDrivePicker(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -4690,7 +4690,7 @@ export async function renderGооgleDrivePicker(
   return renderDrivePickerPage(accessToken, env.GOOGLE_API_KEY, frontendUrl, dashboardId);
 }
 
-export async function cоnnectGithub(
+export async function connectGithub(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -4738,7 +4738,7 @@ export async function callbackGithub(
     return renderErrorPage('Missing authorization code.');
   }
 
-  const stateData = await consumеState(env, state, 'github', { request });
+  const stateData = await consumeState(env, state, 'github', { request });
   if (!stateData) {
     return renderErrorPage('Invalid or expired state.');
   }
@@ -4961,7 +4961,7 @@ export async function devicePollGithub(
   return deviceJson({ status: 'complete' });
 }
 
-export async function cоnnectBоx(
+export async function connectBox(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -4995,7 +4995,7 @@ export async function cоnnectBоx(
   return oauthRedirect(request, authUrl.toString(), state, oauthBinding);
 }
 
-export async function callbackBоx(
+export async function callbackBox(
   request: Request,
   env: EnvWithDriveCache
 ): Promise<Response> {
@@ -5010,7 +5010,7 @@ export async function callbackBоx(
     return renderErrorPage('Missing authorization code.');
   }
 
-  const stateData = await consumеState(env, state, 'box', { request });
+  const stateData = await consumeState(env, state, 'box', { request });
   if (!stateData) {
     return renderErrorPage('Invalid or expired state.');
   }
@@ -5084,7 +5084,7 @@ export async function callbackBоx(
   return renderSuccessPage('Box');
 }
 
-export async function cоnnectОnedrive(
+export async function connectOnedrive(
   request: Request,
   env: EnvWithDriveCache,
   auth: AuthContext
@@ -5126,7 +5126,7 @@ export async function cоnnectОnedrive(
   return oauthRedirect(request, authUrl.toString(), state, oauthBinding);
 }
 
-export async function callbackОnedrive(
+export async function callbackOnedrive(
   request: Request,
   env: EnvWithDriveCache
 ): Promise<Response> {
@@ -5141,7 +5141,7 @@ export async function callbackОnedrive(
     return renderErrorPage('Missing authorization code.');
   }
 
-  const stateData = await consumеState(env, state, 'onedrive', { request });
+  const stateData = await consumeState(env, state, 'onedrive', { request });
   if (!stateData) {
     return renderErrorPage('Invalid or expired state.');
   }
@@ -5563,7 +5563,7 @@ export async function callbackGmail(
     return renderErrorPage('Missing authorization code.');
   }
 
-  const stateData = await consumеState(env, state, 'gmail', { request });
+  const stateData = await consumeState(env, state, 'gmail', { request });
   if (!stateData) {
     return renderErrorPage('Invalid or expired state.');
   }
@@ -6783,7 +6783,7 @@ export async function callbackCalendar(
     return renderErrorPage('Missing authorization code.');
   }
 
-  const stateData = await consumеState(env, state, 'google_calendar', { request });
+  const stateData = await consumeState(env, state, 'google_calendar', { request });
   if (!stateData) {
     return renderErrorPage('Invalid or expired state.');
   }
@@ -7733,7 +7733,7 @@ export async function callbackContacts(
     return renderErrorPage('Missing authorization code.');
   }
 
-  const stateData = await consumеState(env, state, 'google_contacts', { request });
+  const stateData = await consumeState(env, state, 'google_contacts', { request });
   if (!stateData) {
     return renderErrorPage('Invalid or expired state.');
   }
@@ -8703,7 +8703,7 @@ export async function callbackSheets(
     return renderErrorPage('Missing authorization code.');
   }
 
-  const stateData = await consumеState(env, state, 'google_sheets', { request });
+  const stateData = await consumeState(env, state, 'google_sheets', { request });
   if (!stateData) {
     return renderErrorPage('Invalid or expired state.');
   }
@@ -9412,7 +9412,7 @@ export async function callbackForms(
     return renderErrorPage('Missing authorization code.');
   }
 
-  const stateData = await consumеState(env, state, 'google_forms', { request });
+  const stateData = await consumeState(env, state, 'google_forms', { request });
   if (!stateData) {
     return renderErrorPage('Invalid or expired state.');
   }
@@ -9934,7 +9934,7 @@ export async function callbackSlack(
     return renderErrorPage('Missing authorization code.');
   }
 
-  const stateData = await consumеState(env, state, 'slack', { request });
+  const stateData = await consumeState(env, state, 'slack', { request });
   if (!stateData) {
     return renderErrorPage('Invalid or expired state.');
   }
@@ -10274,12 +10274,12 @@ export async function connectDiscord(
 const DISCORD_PERM_ADMINISTRATOR = BigInt(0x8);
 const DISCORD_PERM_MANAGE_GUILD = BigInt(0x20);
 
-function discordScоpeIncludesBot(scope: string | undefined): boolean {
+function discordScopeIncludesBot(scope: string | undefined): boolean {
   return typeof scope === 'string' && scope.split(/\s+/).includes('bot');
 }
 
 /** Whether a /users/@me/guilds entry lets the user manage that guild. */
-export function canManagеDiscоrdGuild(entry: { owner?: unknown; permissions?: unknown }): boolean {
+export function canManageDiscordGuild(entry: { owner?: unknown; permissions?: unknown }): boolean {
   if (entry.owner === true) return true;
   const raw = entry.permissions;
   if (typeof raw !== 'string' && typeof raw !== 'number') return false;
@@ -10298,11 +10298,11 @@ export function canManagеDiscоrdGuild(entry: { owner?: unknown; permissions?: 
  * response's guild; falls back to the callback's guild_id only if the user
  * owns it or holds MANAGE_GUILD / ADMINISTRATOR there.
  */
-export async function resоlveDiscordGuildId(
+export async function resolveDiscordGuildId(
   tokenData: { access_token?: string; scope?: string; guild?: { id?: string } },
   queryGuildId: string | null,
 ): Promise<string | null> {
-  if (!discordScоpeIncludesBot(tokenData.scope)) return null;
+  if (!discordScopeIncludesBot(tokenData.scope)) return null;
   if (typeof tokenData.guild?.id === 'string' && tokenData.guild.id) return tokenData.guild.id;
   if (!queryGuildId || !tokenData.access_token) return null;
   try {
@@ -10313,7 +10313,7 @@ export async function resоlveDiscordGuildId(
     const guilds = await guildsResp.json() as Array<{ id?: unknown; owner?: unknown; permissions?: unknown }>;
     if (!Array.isArray(guilds)) return null;
     const entry = guilds.find((g) => g && g.id === queryGuildId);
-    return entry && canManagеDiscоrdGuild(entry) ? queryGuildId : null;
+    return entry && canManageDiscordGuild(entry) ? queryGuildId : null;
   } catch {
     return null;
   }
@@ -10338,7 +10338,7 @@ export async function callbackDiscord(
     return renderErrorPage('Missing authorization code.');
   }
 
-  const stateData = await consumеState(env, state, 'discord', { request });
+  const stateData = await consumeState(env, state, 'discord', { request });
   if (!stateData) {
     return renderErrorPage('Invalid or expired state.');
   }
@@ -10391,7 +10391,7 @@ export async function callbackDiscord(
   // shared bot to someone else's server. Anything unverified records no guild,
   // and the gateway and subscriptions then fail closed.
   // Subscriptions trust this guild_id (messaging/webhook-handler.ts).
-  const resolvedGuildId = await resоlveDiscordGuildId(tokenData, guildId);
+  const resolvedGuildId = await resolveDiscordGuildId(tokenData, guildId);
   const resolvedGuildName = resolvedGuildId && tokenData.guild?.id === resolvedGuildId
     ? tokenData.guild.name || null
     : null;

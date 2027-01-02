@@ -19,7 +19,7 @@ console.log(`[messaging-send] REVISION: ${MODULE_REVISION} loaded at ${new Date(
 import type { Env, MessagingProvider } from '../types';
 import { executeWhatsAppAction } from '../integration-policies/api-clients/whatsapp';
 import { executeSlackAction } from '../integration-policies/api-clients/slack';
-import { executeDiscordAction, getDiscоrdChannelGuildId } from '../integration-policies/api-clients/discord';
+import { executeDiscordAction, getDiscordChannelGuildId } from '../integration-policies/api-clients/discord';
 import { executeTeamsAction } from '../integration-policies/api-clients/teams';
 import { getAccessToken } from '../integration-policies/token-refresh';
 import { BridgeClient } from '../bridge/client';
@@ -301,7 +301,7 @@ async function sendDiscord(
   if (!guildId) {
     throw new Error('E79630: Discord integration has no connected server; reconnect Discord');
   }
-  const channelGuildId = await getDiscоrdChannelGuildId(channelId, token);
+  const channelGuildId = await getDiscordChannelGuildId(channelId, token);
   if (channelGuildId !== guildId) {
     throw new Error('E79631: Discord channel is not in the connected server');
   }

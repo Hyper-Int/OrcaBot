@@ -11,9 +11,9 @@
 import type { Env, Recipe, RecipeStep, Execution, Artifact } from '../types';
 import { SandboxClient } from '../sandbox/client';
 import {
-  checkDashbоardAccess,
-  checkRecipеAccess,
-  checkExecutiоnAccess,
+  checkDashboardAccess,
+  checkRecipeAccess,
+  checkExecutionAccess,
 } from '../auth/access';
 
 function generateId(): string {
@@ -24,7 +24,7 @@ function generateId(): string {
  * Safely parse JSON with a fallback value.
  * Prevents crashes from corrupted database entries.
  */
-function safеJsonParse<T>(json: string | null | undefined, fallback: T): T {
+function safeJsonParse<T>(json: string | null | undefined, fallback: T): T {
   if (!json) return fallback;
   try {
     return JSON.parse(json) as T;
@@ -35,14 +35,14 @@ function safеJsonParse<T>(json: string | null | undefined, fallback: T): T {
 }
 
 // List recipes (only those the user has access to)
-export async function listRecipеs(
+export async function listRecipes(
   env: Env,
   userId: string,
   dashboardId?: string
 ): Promise<Response> {
   // If dashboardId specified, verify access first
   if (dashboardId) {
-    const { hasAccess } = await checkDashbоardAccess(env, dashboardId, userId, 'viewer');
+    const { hasAccess } = await checkDashboardAccess(env, dashboardId, userId, 'viewer');
     if (!hasAccess) {
       return Response.json({ error: 'E79501: Dashboard not found or no access' }, { status: 404 });
     }
@@ -70,7 +70,7 @@ export async function listRecipеs(
     dashboardId: r.dashboard_id,
     name: r.name,
     description: r.description,
-    steps: safеJsonParse<RecipeStep[]>(r.steps as string, []),
+    steps: safeJsonParse<RecipeStep[]>(r.steps as string, []),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   }));
@@ -79,12 +79,12 @@ export async function listRecipеs(
 }
 
 // Get a single recipe
-export async function getRecipе(
+export async function getRecipe(
   env: Env,
   recipeId: string,
   userId: string
 ): Promise<Response> {
-  const { hasAccess, recipe } = await checkRecipеAccess(env, recipeId, userId, 'viewer');
+  const { hasAccess, recipe } = await checkRecipeAccess(env, recipeId, userId, 'viewer');
 
   if (!hasAccess || !recipe) {
     return Response.json({ error: 'E79502: Recipe not found or no access' }, { status: 404 });
@@ -96,7 +96,7 @@ export async function getRecipе(
       dashboardId: recipe.dashboard_id,
       name: recipe.name,
       description: recipe.description,
-      steps: safеJsonParse<RecipeStep[]>(recipe.steps as string, []),
+      steps: safeJsonParse<RecipeStep[]>(recipe.steps as string, []),
       createdAt: recipe.created_at,
       updatedAt: recipe.updated_at,
     }
@@ -104,7 +104,7 @@ export async function getRecipе(
 }
 
 // Create a recipe
-export async function createRecipе(
+export async function createRecipe(
   env: Env,
   userId: string,
   data: {
@@ -116,7 +116,7 @@ export async function createRecipе(
 ): Promise<Response> {
   // If dashboardId specified, verify user has editor access
   if (data.dashboardId) {
-    const { hasAccess } = await checkDashbоardAccess(env, data.dashboardId, userId, 'editor');
+    const { hasAccess } = await checkDashboardAccess(env, data.dashboardId, userId, 'editor');
     if (!hasAccess) {
       return Response.json({ error: 'E79501: Dashboard not found or no access' }, { status: 404 });
     }
@@ -163,7 +163,7 @@ export async function updateRecipe(
     steps?: RecipeStep[];
   }
 ): Promise<Response> {
-  const { hasAccess, recipe: existing } = await checkRecipеAccess(env, recipeId, userId, 'editor');
+  const { hasAccess, recipe: existing } = await checkRecipeAccess(env, recipeId, userId, 'editor');
 
   if (!hasAccess || !existing) {
     return Response.json({ error: 'E79502: Recipe not found or no access' }, { status: 404 });
@@ -196,7 +196,7 @@ export async function updateRecipe(
       dashboardId: updated!.dashboard_id,
       name: updated!.name,
       description: updated!.description,
-      steps: safеJsonParse<RecipeStep[]>(updated!.steps as string, []),
+      steps: safeJsonParse<RecipeStep[]>(updated!.steps as string, []),
       createdAt: updated!.created_at,
       updatedAt: updated!.updated_at,
     }
@@ -210,7 +210,7 @@ export async function deleteRecipe(
   userId: string
 ): Promise<Response> {
   // Only owners can delete recipes
-  const { hasAccess } = await checkRecipеAccess(env, recipeId, userId, 'owner');
+  const { hasAccess } = await checkRecipeAccess(env, recipeId, userId, 'owner');
 
   if (!hasAccess) {
     return Response.json({ error: 'E79502: Recipe not found or no access' }, { status: 404 });
@@ -221,24 +221,24 @@ export async function deleteRecipe(
 }
 
 // Start an execution of a recipe
-export async function startExecutiоn(
+export async function startExecution(
   env: Env,
   recipeId: string,
   userId: string,
   context?: Record<string, unknown>
 ): Promise<Response> {
-  const { hasAccess, recipe } = await checkRecipеAccess(env, recipeId, userId, 'editor');
+  const { hasAccess, recipe } = await checkRecipeAccess(env, recipeId, userId, 'editor');
 
   if (!hasAccess || !recipe) {
     return Response.json({ error: 'E79502: Recipe not found or no access' }, { status: 404 });
   }
 
-  return createExecutiоn(env, recipeId, recipe, context);
+  return createExecution(env, recipeId, recipe, context);
 }
 
 // Internal version for system-triggered executions (cron/events)
 // Access was already validated when the schedule was created
-export async function startExecutiоnInternal(
+export async function startExecutionInternal(
   env: Env,
   recipeId: string,
   context?: Record<string, unknown>
@@ -251,17 +251,17 @@ export async function startExecutiоnInternal(
     return Response.json({ error: 'E79729: Recipe not found' }, { status: 404 });
   }
 
-  return createExecutiоn(env, recipeId, recipe, context);
+  return createExecution(env, recipeId, recipe, context);
 }
 
 // Shared execution creation logic
-async function createExecutiоn(
+async function createExecution(
   env: Env,
   recipeId: string,
   recipe: Record<string, unknown>,
   context?: Record<string, unknown>
 ): Promise<Response> {
-  const steps = safеJsonParse<RecipeStep[]>(recipe.steps as string, []);
+  const steps = safeJsonParse<RecipeStep[]>(recipe.steps as string, []);
   const firstStepId = steps.length > 0 ? steps[0].id : null;
 
   const id = generateId();
@@ -300,12 +300,12 @@ async function createExecutiоn(
 }
 
 // Get execution status
-export async function getExecutiоn(
+export async function getExecution(
   env: Env,
   executionId: string,
   userId: string
 ): Promise<Response> {
-  const { hasAccess, execution } = await checkExecutiоnAccess(env, executionId, userId, 'viewer');
+  const { hasAccess, execution } = await checkExecutionAccess(env, executionId, userId, 'viewer');
 
   if (!hasAccess || !execution) {
     return Response.json({ error: 'E79730: Execution not found or no access' }, { status: 404 });
@@ -322,7 +322,7 @@ export async function getExecutiоn(
       recipeId: execution.recipe_id,
       status: execution.status,
       currentStepId: execution.current_step_id,
-      context: safеJsonParse<Record<string, unknown>>(execution.context as string, {}),
+      context: safeJsonParse<Record<string, unknown>>(execution.context as string, {}),
       startedAt: execution.started_at,
       completedAt: execution.completed_at,
       error: execution.error,
@@ -340,13 +340,13 @@ export async function getExecutiоn(
 }
 
 // List executions for a recipe
-export async function listExecutiоns(
+export async function listExecutions(
   env: Env,
   recipeId: string,
   userId: string
 ): Promise<Response> {
   // Verify user has access to the recipe
-  const { hasAccess } = await checkRecipеAccess(env, recipeId, userId, 'viewer');
+  const { hasAccess } = await checkRecipeAccess(env, recipeId, userId, 'viewer');
 
   if (!hasAccess) {
     return Response.json({ error: 'E79502: Recipe not found or no access' }, { status: 404 });
@@ -361,7 +361,7 @@ export async function listExecutiоns(
     recipeId: e.recipe_id,
     status: e.status,
     currentStepId: e.current_step_id,
-    context: safеJsonParse<Record<string, unknown>>(e.context as string, {}),
+    context: safeJsonParse<Record<string, unknown>>(e.context as string, {}),
     startedAt: e.started_at,
     completedAt: e.completed_at,
     error: e.error,
@@ -371,12 +371,12 @@ export async function listExecutiоns(
 }
 
 // Pause an execution
-export async function pauseExecutiоn(
+export async function pauseExecution(
   env: Env,
   executionId: string,
   userId: string
 ): Promise<Response> {
-  const { hasAccess, execution } = await checkExecutiоnAccess(env, executionId, userId, 'editor');
+  const { hasAccess, execution } = await checkExecutionAccess(env, executionId, userId, 'editor');
 
   if (!hasAccess || !execution) {
     return Response.json({ error: 'E79730: Execution not found or no access' }, { status: 404 });
@@ -394,12 +394,12 @@ export async function pauseExecutiоn(
 }
 
 // Resume an execution
-export async function resumeExecutiоn(
+export async function resumeExecution(
   env: Env,
   executionId: string,
   userId: string
 ): Promise<Response> {
-  const { hasAccess, execution } = await checkExecutiоnAccess(env, executionId, userId, 'editor');
+  const { hasAccess, execution } = await checkExecutionAccess(env, executionId, userId, 'editor');
 
   if (!hasAccess || !execution) {
     return Response.json({ error: 'E79730: Execution not found or no access' }, { status: 404 });
@@ -417,7 +417,7 @@ export async function resumeExecutiоn(
 }
 
 // Complete an execution (called by orchestrator)
-export async function cоmpleteExecutiоn(
+export async function completeExecution(
   env: Env,
   executionId: string,
   error?: string

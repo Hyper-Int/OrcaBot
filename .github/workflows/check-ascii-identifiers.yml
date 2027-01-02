@@ -6,6 +6,8 @@ on:
   pull_request:
     paths:
       - 'sandbox/**/*.go'
+      - 'controlplane/src/**'
+      - 'controlplane/tests/**'
       - '.github/workflows/check-ascii-identifiers.yml'
   push:
     branches: [main]
@@ -21,3 +23,15 @@ jobs:
       - name: Go identifiers are ASCII
         working-directory: sandbox
         run: go test ./internal/asciilint -count=1
+  typescript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: TypeScript identifiers are ASCII
+        working-directory: controlplane
+        run: |
+          npm ci
+          npx vitest run tests/ascii-identifiers.test.ts

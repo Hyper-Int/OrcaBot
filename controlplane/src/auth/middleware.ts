@@ -12,7 +12,7 @@
  */
 
 import type { Env, User } from '../types';
-import { validateCfAccessTоken, cfAccessUserIdFrоmSub } from './cf-access';
+import { validateCfAccessToken, cfAccessUserIdFromSub } from './cf-access';
 import { getUserForSession } from './sessions';
 import { getUserForApiToken, PAT_PREFIX } from './api-token';
 
@@ -54,7 +54,7 @@ export async function authenticate(
 
   // Try Cloudflare Access first (production mode)
   if (env.CF_ACCESS_TEAM_DOMAIN && env.CF_ACCESS_AUD) {
-    return authenticateWithCfAccеss(request, env);
+    return authenticateWithCfAccess(request, env);
   }
 
   // Fall back to dev auth if enabled. Dev-auth is header-spoofable, and on
@@ -64,7 +64,7 @@ export async function authenticate(
   // (cloud, local dev, older builds) = unchanged behavior.
   const devAuthEnabled = env.DEV_AUTH_ENABLED === 'true';
   if (devAuthEnabled && devAuthSurfaceTrusted(request, env)) {
-    return authenticateDevMоde(request, env);
+    return authenticateDevMode(request, env);
   }
 
   // No auth method available
@@ -89,17 +89,17 @@ export function devAuthSurfaceTrusted(request: Request, env: Env): boolean {
 }
 
 // Production: Cloudflare Access JWT validation
-async function authenticateWithCfAccеss(
+async function authenticateWithCfAccess(
   request: Request,
   env: Env
 ): Promise<AuthContext> {
-  const identity = await validateCfAccessTоken(request, env);
+  const identity = await validateCfAccessToken(request, env);
 
   if (!identity) {
     return { user: null, isAuthenticated: false };
   }
 
-  const userId = cfAccessUserIdFrоmSub(identity.sub);
+  const userId = cfAccessUserIdFromSub(identity.sub);
 
   // Check if user exists in DB
   interface DbUser {
@@ -144,7 +144,7 @@ async function authenticateWithCfAccеss(
 }
 
 // Development: Header-based auth (simplified)
-async function authenticateDevMоde(
+async function authenticateDevMode(
   request: Request,
   env: Env
 ): Promise<AuthContext> {

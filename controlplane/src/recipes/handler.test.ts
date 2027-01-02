@@ -7,10 +7,10 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
-  createRecipе,
-  getRecipе,
+  createRecipe,
+  getRecipe,
   deleteRecipe,
-  listRecipеs,
+  listRecipes,
 } from './handler';
 import {
   createTestContext,
@@ -32,9 +32,9 @@ describe('Recipe Handlers', () => {
     await seedUser(ctx.db, testUser);
   });
 
-  describe('createRecipе()', () => {
+  describe('createRecipe()', () => {
     it('should create a recipe', async () => {
-      const response = await createRecipе(ctx.env, testUser.id, {
+      const response = await createRecipe(ctx.env, testUser.id, {
         name: 'Test Workflow',
         description: 'A test workflow',
       });
@@ -50,7 +50,7 @@ describe('Recipe Handlers', () => {
         { id: 'step-1', type: 'run_agent', name: 'Run', config: {}, nextStepId: null, onError: 'fail' },
       ];
 
-      const response = await createRecipе(ctx.env, testUser.id, {
+      const response = await createRecipe(ctx.env, testUser.id, {
         name: 'With Steps',
         steps: steps as any,
       });
@@ -61,7 +61,7 @@ describe('Recipe Handlers', () => {
     });
 
     it('should default to empty steps', async () => {
-      const response = await createRecipе(ctx.env, testUser.id, { name: 'Empty' });
+      const response = await createRecipe(ctx.env, testUser.id, { name: 'Empty' });
       const data = await response.json() as Record<string, any>;
 
       expect(data.recipe.steps).toEqual([]);
@@ -86,7 +86,7 @@ describe('Recipe Handlers', () => {
 
   describe('Database operations', () => {
     it('should insert recipe into database', async () => {
-      await createRecipе(ctx.env, testUser.id, { name: 'DB Test' });
+      await createRecipe(ctx.env, testUser.id, { name: 'DB Test' });
 
       const result = await ctx.db.prepare(`
         SELECT * FROM recipes WHERE name = ?
@@ -99,7 +99,7 @@ describe('Recipe Handlers', () => {
     it('should store steps as JSON', async () => {
       const steps = [{ id: 's1', type: 'wait', name: 'Wait', config: { ms: 1000 } }];
 
-      await createRecipе(ctx.env, testUser.id, { name: 'JSON Steps', steps: steps as any });
+      await createRecipe(ctx.env, testUser.id, { name: 'JSON Steps', steps: steps as any });
 
       const result = await ctx.db.prepare(`
         SELECT steps FROM recipes WHERE name = ?
@@ -115,19 +115,19 @@ describe('Recipe Handlers', () => {
       // A global (no dashboard) recipe is accessible to its CREATOR...
       const recipe = await seedRecipe(ctx.db, { name: 'Global Recipe', createdBy: testUser.id });
 
-      const ownerResponse = await getRecipе(ctx.env, recipe.id, testUser.id);
+      const ownerResponse = await getRecipe(ctx.env, recipe.id, testUser.id);
       expect(ownerResponse.status).toBe(200);
       const data = await ownerResponse.json() as Record<string, any>;
       expect(data.recipe.name).toBe('Global Recipe');
 
       // ...but NOT to a different user. Previously this returned the recipe to
       // anyone (cross-tenant IDOR); it must now 404.
-      const otherResponse = await getRecipе(ctx.env, recipe.id, 'user-2');
+      const otherResponse = await getRecipe(ctx.env, recipe.id, 'user-2');
       expect(otherResponse.status).toBe(404);
     });
 
     it('should return 404 for non-existent recipes', async () => {
-      const response = await getRecipе(ctx.env, 'non-existent-id', testUser.id);
+      const response = await getRecipe(ctx.env, 'non-existent-id', testUser.id);
 
       expect(response.status).toBe(404);
     });

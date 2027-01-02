@@ -10,7 +10,7 @@
 
 import type { Env, User } from '../types';
 import { sendEmail, buildBugReportEmail, type EmailAttachment } from '../email/resend';
-import { checkRatеLimitByKey } from '../ratelimit/middleware';
+import { checkRateLimitByKey } from '../ratelimit/middleware';
 
 const BUG_REPORT_EMAIL = 'rob.d.macrae@gmail.com';
 const handlerRevision = 'bug-report-v3-fixes';
@@ -83,7 +83,7 @@ export async function submitBugReport(
   console.log(`[bug-reports] submitBugReport called at ${new Date().toISOString()}, revision: ${handlerRevision}`);
 
   // Per-user bug report rate limit (stricter than general API limit)
-  const rateLimitResult = await checkRatеLimitByKey(`bugreport:${user.id}`, env);
+  const rateLimitResult = await checkRateLimitByKey(`bugreport:${user.id}`, env);
   if (!rateLimitResult.allowed) {
     return rateLimitResult.response!;
   }

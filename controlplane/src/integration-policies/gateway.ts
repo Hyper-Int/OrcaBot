@@ -50,7 +50,7 @@ import { executeCalendarAction } from './api-clients/calendar';
 import { executeSlackAction } from './api-clients/slack';
 import {
   executeDiscordAction,
-  getDiscоrdChannelGuildId,
+  getDiscordChannelGuildId,
   DISCORD_CHANNEL_ACTIONS,
   DISCORD_GUILD_ACTIONS,
   DISCORD_UNSCOPED_ACTIONS,
@@ -1126,7 +1126,7 @@ export async function handleGatewayExecute(
       }
       let channelGuildId: string | null;
       try {
-        channelGuildId = await getDiscоrdChannelGuildId(channel, accessToken);
+        channelGuildId = await getDiscordChannelGuildId(channel, accessToken);
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Unknown error';
         console.warn(`[gateway] Discord channel lookup failed for ${channel}: ${msg}`);

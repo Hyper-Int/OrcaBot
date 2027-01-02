@@ -141,7 +141,7 @@ async function verifyJwtSignature(
 /**
  * Validate Cloudflare Access JWT and extract user identity
  */
-export async function validateCfAccessTоken(
+export async function validateCfAccessToken(
   request: Request,
   env: Env
 ): Promise<{ email: string; sub: string; name?: string } | null> {
@@ -193,7 +193,7 @@ export async function validateCfAccessTоken(
 /**
  * Generate a stable user ID from CF Access subject
  */
-export function cfAccessUserIdFrоmSub(sub: string): string {
+export function cfAccessUserIdFromSub(sub: string): string {
   // CF Access sub is already unique per user, prefix it
   return `cfa-${sub}`;
 }

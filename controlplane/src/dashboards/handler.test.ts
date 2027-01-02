@@ -7,11 +7,11 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
-  listDashbоards,
-  createDashbоard,
+  listDashboards,
+  createDashboard,
   upsertItem,
   createEdge,
-  updateDashbоard,
+  updateDashboard,
 } from './handler';
 import { resetAutoSleepColumnCache } from './auto-sleep';
 import {
@@ -33,9 +33,9 @@ describe('Dashboard Handlers', () => {
     await seedUser(ctx.db, testUser);
   });
 
-  describe('createDashbоard()', () => {
+  describe('createDashboard()', () => {
     it('should create a new dashboard', async () => {
-      const response = await createDashbоard(ctx.env, testUser.id, { name: 'My Dashboard' });
+      const response = await createDashboard(ctx.env, testUser.id, { name: 'My Dashboard' });
       const data = await response.json() as Record<string, Record<string, unknown>>;
 
       expect(response.status).toBe(201);
@@ -45,7 +45,7 @@ describe('Dashboard Handlers', () => {
     });
 
     it('should set timestamps on creation', async () => {
-      const response = await createDashbоard(ctx.env, testUser.id, { name: 'Test' });
+      const response = await createDashboard(ctx.env, testUser.id, { name: 'Test' });
       const data = await response.json() as Record<string, Record<string, unknown>>;
 
       expect(data.dashboard.createdAt).toBeTruthy();
@@ -54,7 +54,7 @@ describe('Dashboard Handlers', () => {
 
     it('refuses a template that no longer exists, creating nothing', async () => {
       // e.g. re-seeded under a new id while the dashboards page still listed the old one
-      const response = await createDashbоard(ctx.env, testUser.id, { name: 'Stale', templateId: 'gone' });
+      const response = await createDashboard(ctx.env, testUser.id, { name: 'Stale', templateId: 'gone' });
       const data = await response.json() as { error: string };
       expect(response.status).toBe(404);
       expect(data.error).toContain('E79307');
@@ -66,22 +66,22 @@ describe('Dashboard Handlers', () => {
   describe('Auto sleep', () => {
     it('is on for a new dashboard and can be turned off and on by an editor', async () => {
       resetAutoSleepColumnCache();
-      const created = await createDashbоard(ctx.env, testUser.id, { name: 'Bench' });
+      const created = await createDashboard(ctx.env, testUser.id, { name: 'Bench' });
       const { dashboard } = await created.json() as { dashboard: { id: string; autoSleep: boolean } };
       expect(dashboard.autoSleep).toBe(true);
 
-      const off = await updateDashbоard(ctx.env, dashboard.id, testUser.id, { autoSleep: false });
+      const off = await updateDashboard(ctx.env, dashboard.id, testUser.id, { autoSleep: false });
       expect(off.status).toBe(200);
       expect((await off.json() as { dashboard: { autoSleep: boolean } }).dashboard.autoSleep).toBe(false);
 
-      const on = await updateDashbоard(ctx.env, dashboard.id, testUser.id, { autoSleep: true });
+      const on = await updateDashboard(ctx.env, dashboard.id, testUser.id, { autoSleep: true });
       expect((await on.json() as { dashboard: { autoSleep: boolean } }).dashboard.autoSleep).toBe(true);
     });
 
     it('rejects a value that is not a boolean', async () => {
-      const created = await createDashbоard(ctx.env, testUser.id, { name: 'Bench' });
+      const created = await createDashboard(ctx.env, testUser.id, { name: 'Bench' });
       const { dashboard } = await created.json() as { dashboard: { id: string } };
-      const bad = await updateDashbоard(ctx.env, dashboard.id, testUser.id, { autoSleep: 'no' as unknown as boolean });
+      const bad = await updateDashboard(ctx.env, dashboard.id, testUser.id, { autoSleep: 'no' as unknown as boolean });
       expect(bad.status).toBe(400);
       // (Edit access is the same owner/editor check as renaming; the simplified D1
       // mock can't model membership filtering, so it isn't asserted here.)
@@ -90,7 +90,7 @@ describe('Dashboard Handlers', () => {
 
   describe('Database operations', () => {
     it('should insert dashboard into database', async () => {
-      await createDashbоard(ctx.env, testUser.id, { name: 'DB Test' });
+      await createDashboard(ctx.env, testUser.id, { name: 'DB Test' });
 
       const result = await ctx.db.prepare(`
         SELECT * FROM dashboards WHERE owner_id = ?
@@ -101,7 +101,7 @@ describe('Dashboard Handlers', () => {
     });
 
     it('should create dashboard_members entry', async () => {
-      const response = await createDashbоard(ctx.env, testUser.id, { name: 'Member Test' });
+      const response = await createDashboard(ctx.env, testUser.id, { name: 'Member Test' });
       const { dashboard } = await response.json() as { dashboard: { id: string } };
 
       const member = await ctx.db.prepare(`
@@ -116,7 +116,7 @@ describe('Dashboard Handlers', () => {
 
   describe('API Response Shape', () => {
     it('should return camelCase keys in dashboard response', async () => {
-      const response = await createDashbоard(ctx.env, testUser.id, { name: 'Shape Test' });
+      const response = await createDashboard(ctx.env, testUser.id, { name: 'Shape Test' });
       const data = await response.json() as { dashboard: Record<string, unknown> };
 
       // Should have camelCase keys

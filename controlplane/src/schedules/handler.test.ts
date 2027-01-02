@@ -8,10 +8,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   createSchedule,
-  dеleteSchedule,
+  deleteSchedule,
   updateSchedule,
-  parseCrоnField,
-  cоmputeNextRun,
+  parseCronField,
+  computeNextRun,
 } from './handler';
 import {
   createTestContext,
@@ -89,7 +89,7 @@ describe('Schedule Handlers', () => {
     });
   });
 
-  describe('dеleteSchedule()', () => {
+  describe('deleteSchedule()', () => {
     it('should delete schedule', async () => {
       const dashboard = await seedDashboard(ctx.db, testUser.id, { name: 'Schedules' });
       const recipe = await seedRecipe(ctx.db, { name: 'Recipe', dashboardId: dashboard.id });
@@ -101,7 +101,7 @@ describe('Schedule Handlers', () => {
         seeded.user_id = testUser.id;
       }
 
-      const response = await dеleteSchedule(ctx.env, schedule.id, testUser.id);
+      const response = await deleteSchedule(ctx.env, schedule.id, testUser.id);
 
       expect(response.status).toBe(204);
 
@@ -157,51 +157,51 @@ describe('Schedule Handlers', () => {
 });
 
 describe('Cron Parsing', () => {
-  describe('parseCrоnField()', () => {
+  describe('parseCronField()', () => {
     it('should parse wildcard (*)', () => {
-      const result = parseCrоnField('*', 0, 59);
+      const result = parseCronField('*', 0, 59);
       expect(result).toHaveLength(60);
       expect(result![0]).toBe(0);
       expect(result![59]).toBe(59);
     });
 
     it('should parse specific number', () => {
-      const result = parseCrоnField('30', 0, 59);
+      const result = parseCronField('30', 0, 59);
       expect(result).toEqual([30]);
     });
 
     it('should parse step values (*/n)', () => {
-      const result = parseCrоnField('*/15', 0, 59);
+      const result = parseCronField('*/15', 0, 59);
       expect(result).toEqual([0, 15, 30, 45]);
     });
 
     it('should parse range (n-m)', () => {
-      const result = parseCrоnField('1-5', 0, 59);
+      const result = parseCronField('1-5', 0, 59);
       expect(result).toEqual([1, 2, 3, 4, 5]);
     });
 
     it('should parse list (n,m,o)', () => {
-      const result = parseCrоnField('0,15,30,45', 0, 59);
+      const result = parseCronField('0,15,30,45', 0, 59);
       expect(result).toEqual([0, 15, 30, 45]);
     });
 
     it('should return null for invalid value', () => {
-      expect(parseCrоnField('60', 0, 59)).toBeNull();
-      expect(parseCrоnField('-1', 0, 59)).toBeNull();
-      expect(parseCrоnField('abc', 0, 59)).toBeNull();
+      expect(parseCronField('60', 0, 59)).toBeNull();
+      expect(parseCronField('-1', 0, 59)).toBeNull();
+      expect(parseCronField('abc', 0, 59)).toBeNull();
     });
 
     it('should return null for invalid range', () => {
-      expect(parseCrоnField('5-3', 0, 59)).toBeNull(); // start > end
-      expect(parseCrоnField('0-100', 0, 59)).toBeNull(); // exceeds max
+      expect(parseCronField('5-3', 0, 59)).toBeNull(); // start > end
+      expect(parseCronField('0-100', 0, 59)).toBeNull(); // exceeds max
     });
   });
 
-  describe('cоmputeNextRun()', () => {
+  describe('computeNextRun()', () => {
     it('should compute next run for simple cron', () => {
       // Every hour at minute 0
       const from = new Date('2024-01-15T10:30:00Z');
-      const next = cоmputeNextRun('0 * * * *', from);
+      const next = computeNextRun('0 * * * *', from);
 
       expect(next).not.toBeNull();
       expect(next!.getUTCMinutes()).toBe(0);
@@ -211,7 +211,7 @@ describe('Cron Parsing', () => {
     it('should compute next run for specific time', () => {
       // Daily at 9:00 AM - test from 8:00 AM so next run is same day
       const from = new Date('2024-01-15T08:00:00Z');
-      const next = cоmputeNextRun('0 9 * * *', from);
+      const next = computeNextRun('0 9 * * *', from);
 
       expect(next).not.toBeNull();
       expect(next!.getUTCHours()).toBe(9);
@@ -222,22 +222,22 @@ describe('Cron Parsing', () => {
     it('should compute next run for step values', () => {
       // Every 15 minutes
       const from = new Date('2024-01-15T10:07:00Z');
-      const next = cоmputeNextRun('*/15 * * * *', from);
+      const next = computeNextRun('*/15 * * * *', from);
 
       expect(next).not.toBeNull();
       expect(next!.getUTCMinutes()).toBe(15);
     });
 
     it('should return null for invalid cron', () => {
-      expect(cоmputeNextRun('invalid')).toBeNull();
-      expect(cоmputeNextRun('* * *')).toBeNull(); // too few fields
-      expect(cоmputeNextRun('60 * * * *')).toBeNull(); // invalid minute
+      expect(computeNextRun('invalid')).toBeNull();
+      expect(computeNextRun('* * *')).toBeNull(); // too few fields
+      expect(computeNextRun('60 * * * *')).toBeNull(); // invalid minute
     });
 
     it('should handle weekday constraints', () => {
       // Only on Monday (1)
       const from = new Date('2024-01-15T10:00:00Z'); // Monday
-      const next = cоmputeNextRun('0 9 * * 1', from);
+      const next = computeNextRun('0 9 * * 1', from);
 
       expect(next).not.toBeNull();
       expect(next!.getUTCDay()).toBe(1); // Monday
@@ -247,7 +247,7 @@ describe('Cron Parsing', () => {
       // Run on 15th of month OR on Monday (standard cron OR semantics)
       // From: Monday Jan 15 - next should be Jan 15 at 09:00 (matches day-of-month)
       const from = new Date('2024-01-15T08:00:00Z'); // Monday Jan 15
-      const next = cоmputeNextRun('0 9 15 * 1', from);
+      const next = computeNextRun('0 9 15 * 1', from);
 
       expect(next).not.toBeNull();
       // Should match because day-of-month (15) matches
@@ -258,7 +258,7 @@ describe('Cron Parsing', () => {
       // Run on 1st of month OR on Monday
       // From: Monday Jan 15 - next should be Jan 15 (matches Monday)
       const from = new Date('2024-01-15T08:00:00Z'); // Monday Jan 15
-      const next = cоmputeNextRun('0 9 1 * 1', from);
+      const next = computeNextRun('0 9 1 * 1', from);
 
       expect(next).not.toBeNull();
       // Should match because weekday (Monday) matches, even though day-of-month doesn't

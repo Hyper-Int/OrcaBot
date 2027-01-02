@@ -13,7 +13,7 @@ function safeParseJson<T>(value: unknown, fallback: T): T {
   }
 }
 
-function fоrmatMcpTооl(row: Record<string, unknown>): UserMcpTool {
+function formatMcpTool(row: Record<string, unknown>): UserMcpTool {
   return {
     id: row.id as string,
     userId: row.user_id as string,
@@ -28,7 +28,7 @@ function fоrmatMcpTооl(row: Record<string, unknown>): UserMcpTool {
   };
 }
 
-export async function listMcpTооls(env: Env, userId: string): Promise<Response> {
+export async function listMcpTools(env: Env, userId: string): Promise<Response> {
   const rows = await env.DB.prepare(
     `SELECT * FROM user_mcp_tools WHERE user_id = ? ORDER BY updated_at DESC`
   )
@@ -36,11 +36,11 @@ export async function listMcpTооls(env: Env, userId: string): Promise<Response
     .all();
 
   return Response.json({
-    tools: rows.results.map((row) => fоrmatMcpTооl(row as Record<string, unknown>)),
+    tools: rows.results.map((row) => formatMcpTool(row as Record<string, unknown>)),
   });
 }
 
-export async function createMcpTооl(
+export async function createMcpTool(
   env: Env,
   userId: string,
   data: Partial<UserMcpTool>
@@ -74,10 +74,10 @@ export async function createMcpTооl(
     .bind(id)
     .first();
 
-  return Response.json({ tool: fоrmatMcpTооl(row as Record<string, unknown>) });
+  return Response.json({ tool: formatMcpTool(row as Record<string, unknown>) });
 }
 
-export async function deleteMcpTооl(env: Env, userId: string, id: string): Promise<Response> {
+export async function deleteMcpTool(env: Env, userId: string, id: string): Promise<Response> {
   const result = await env.DB.prepare(
     `DELETE FROM user_mcp_tools WHERE id = ? AND user_id = ?`
   )
@@ -112,6 +112,6 @@ export async function getMcpToolsForDashboard(env: Env, dashboardId: string): Pr
     .all();
 
   return Response.json({
-    tools: rows.results.map((row) => fоrmatMcpTооl(row as Record<string, unknown>)),
+    tools: rows.results.map((row) => formatMcpTool(row as Record<string, unknown>)),
   });
 }

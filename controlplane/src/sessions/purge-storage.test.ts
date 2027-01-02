@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { purgeDashbоardStorage } from './handler';
+import { purgeDashboardStorage } from './handler';
 import type { EnvWithDriveCache } from '../storage/drive-cache';
 
 /**
@@ -73,7 +73,7 @@ describe('purgeDashboardStorage', () => {
       `mirror/box/${DASH}/files/box-1`,
     ]);
 
-    await purgeDashbоardStorage(envFor(bucket), DASH);
+    await purgeDashboardStorage(envFor(bucket), DASH);
 
     expect([...store]).toEqual([]);
   });
@@ -90,7 +90,7 @@ describe('purgeDashboardStorage', () => {
       ...other,
     ]);
 
-    await purgeDashbоardStorage(envFor(bucket), DASH);
+    await purgeDashboardStorage(envFor(bucket), DASH);
 
     expect([...store].sort()).toEqual([...other].sort());
   });
@@ -99,7 +99,7 @@ describe('purgeDashboardStorage', () => {
     const many = Array.from({ length: 2500 }, (_, i) => `drive/${DASH}/files/file-${i}`);
     const { bucket, store } = makeBucket(many);
 
-    await purgeDashbоardStorage(envFor(bucket), DASH);
+    await purgeDashboardStorage(envFor(bucket), DASH);
 
     expect([...store]).toEqual([]);
   });
@@ -111,7 +111,7 @@ describe('purgeDashboardStorage', () => {
       `mirror/dropbox/${DASH}/files/f-1`,
     ]);
 
-    await purgeDashbоardStorage(envFor(bucket), DASH);
+    await purgeDashboardStorage(envFor(bucket), DASH);
 
     expect([...store]).toEqual([]);
   });
@@ -127,7 +127,7 @@ describe('purgeDashboardStorage', () => {
       return realList(options);
     };
 
-    await purgeDashbоardStorage(envFor(bucket), DASH);
+    await purgeDashboardStorage(envFor(bucket), DASH);
 
     // The failing prefix survives; the healthy one is still cleaned up.
     expect([...store]).toEqual([`workspace/${DASH}/snapshot.json`]);
